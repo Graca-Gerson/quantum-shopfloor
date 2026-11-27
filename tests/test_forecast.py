@@ -19,6 +19,11 @@ def split(orders: pd.DataFrame) -> forecast.Split:
     return forecast.temporal_split(orders)
 
 
+@pytest.fixture(scope="module")
+def result(split: forecast.Split) -> forecast.ForecastResult:
+    return forecast.run(split)
+
+
 # --- Leakage -----------------------------------------------------------------------------
 
 
@@ -116,14 +121,49 @@ def test_risk_conditions_on_order_still_open() -> None:
 # --- Pipeline ------------------------------------------------------------------------------
 
 
-def test_model_choice_uses_validation_not_test(split: forecast.Split) -> None:
-    result = forecast.run(split)
+def test_model_choice_uses_validation_not_test(result: forecast.ForecastResult) -> None:
     by_validation = min(result.validation_mae, key=result.validation_mae.get)
     assert result.chosen_model == by_validation
 
 
-def test_metrics_report_every_model_and_the_reference(split: forecast.Split) -> None:
-    result = forecast.run(split)
+def test_metrics_report_every_model_and_the_reference(result: forecast.ForecastResult) -> None:
     assert set(result.test_metrics) == {"registered_lead_time", "linear_regression", "gradient_boosting"}
     for metrics in result.test_metrics.values():
         assert {"mae_days", "mape_pct", "balanced_accuracy_late", "recall_late", "brier_risk"} <= set(metrics)
+
+
+# --- Saved results ---------------------------------------------------------------------------
+
+# Tolerance for numbers that may differ across operating systems: gradient boosting relies
+# on floating-point sums whose order can change with the CPU and the BLAS build. 1 % relative
+# (or 0.005 absolute for values near zero) is far below any difference the README discusses.
+REL_TOL, ABS_TOL = 0.01, 0.005
+
+
+def test_saved_results_match_the_pipeline(result: forecast.ForecastResult) -> None:
+    saved = forecast.load_results()
+    fresh = forecast.results_dict(result)
+    assert saved["chosen_model"] == fresh["chosen_model"]
+    for name, metrics in fresh["test_metrics"].items():
+        for key, value in metrics.items():
+            assert saved["test_metrics"][name][key] == pytest.approx(value, rel=REL_TOL, abs=ABS_TOL), (name, key)
+    for name, value in fresh["validation_mae"].items():
+        assert saved["validation_mae"][name] == pytest.approx(value, rel=REL_TOL, abs=ABS_TOL), name
+
+
+def test_saved_results_record_the_pre_registered_verdict() -> None:
+    saved = forecast.load_results()
+    assert saved["verdict"] in {"success", "partial_success", "failure"}
+    assert saved["verdict"] == forecast.verdict(saved["test_metrics"], saved["chosen_model"])
+
+
+def test_verdict_thresholds_follow_the_experiment_plan() -> None:
+    def metrics(mae: float, ba: float, brier: float) -> dict[str, float]:
+        return {"mae_days": mae, "balanced_accuracy_late": ba, "brier_risk": brier}
+
+    ref = metrics(2.0, 0.5, 0.2)
+    assert forecast.verdict({"registered_lead_time": ref, "m": metrics(1.4, 0.6, 0.1)}, "m") == "success"
+    assert forecast.verdict({"registered_lead_time": ref, "m": metrics(1.41, 0.6, 0.1)}, "m") == "partial_success"
+    assert forecast.verdict({"registered_lead_time": ref, "m": metrics(1.4, 0.59, 0.1)}, "m") == "partial_success"
+    assert forecast.verdict({"registered_lead_time": ref, "m": metrics(1.81, 0.6, 0.1)}, "m") == "failure"
+    assert forecast.verdict({"registered_lead_time": ref, "m": metrics(1.4, 0.5, 0.1)}, "m") == "failure"

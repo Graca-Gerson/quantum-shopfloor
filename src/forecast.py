@@ -182,3 +182,62 @@ def run(split: Split) -> ForecastResult:
         reference_residuals=reference_residuals,
         models=models,
     )
+
+
+# --- Pre-registered verdict and saved results -------------------------------------------------
+
+RESULTS_PATH = "results/forecast_metrics.json"
+# Thresholds from docs/experiment_plan.md, section 4 (forecast).
+SUCCESS_MAE_RATIO = 0.70
+FAILURE_MAE_RATIO = 0.90
+SUCCESS_BA_GAIN = 0.10
+_EPS = 1e-12  # guards threshold comparisons against floating-point representation (0.6 - 0.5 != 0.1)
+
+
+def verdict(test_metrics: dict[str, dict[str, float]], chosen_model: str) -> str:
+    """Success / partial_success / failure, exactly as pre-registered."""
+    ref = test_metrics[REFERENCE]
+    model = test_metrics[chosen_model]
+    mae_ratio = model["mae_days"] / ref["mae_days"]
+    ba_gain = model["balanced_accuracy_late"] - ref["balanced_accuracy_late"]
+    if mae_ratio > FAILURE_MAE_RATIO + _EPS or ba_gain <= _EPS:
+        return "failure"
+    if mae_ratio <= SUCCESS_MAE_RATIO + _EPS and ba_gain >= SUCCESS_BA_GAIN - _EPS and model["brier_risk"] < ref["brier_risk"]:
+        return "success"
+    return "partial_success"
+
+
+def results_dict(result: ForecastResult) -> dict:
+    ref = result.test_metrics[REFERENCE]
+    chosen = result.test_metrics[result.chosen_model]
+    return {
+        "chosen_model": result.chosen_model,
+        "validation_mae": result.validation_mae,
+        "test_metrics": result.test_metrics,
+        "mae_ratio_vs_registered": chosen["mae_days"] / ref["mae_days"],
+        "balanced_accuracy_gain_vs_registered": chosen["balanced_accuracy_late"] - ref["balanced_accuracy_late"],
+        "verdict": verdict(result.test_metrics, result.chosen_model),
+    }
+
+
+def save_results(result: ForecastResult, path: str = RESULTS_PATH) -> dict:
+    import json
+
+    payload = results_dict(result)
+    with open(path, "w", encoding="utf-8", newline="\n") as handle:
+        json.dump(payload, handle, indent=2, sort_keys=True)
+        handle.write("\n")
+    return payload
+
+
+def load_results(path: str | None = None) -> dict:
+    import json
+    from pathlib import Path
+
+    target = Path(path) if path else Path(__file__).resolve().parents[1] / RESULTS_PATH
+    return json.loads(target.read_text(encoding="utf-8"))
+
+
+if __name__ == "__main__":
+    summary = save_results(run(temporal_split(data.generate_orders())))
+    print(f"chosen model: {summary['chosen_model']} | verdict: {summary['verdict']}")
