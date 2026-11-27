@@ -1,0 +1,150 @@
+"""Synthetic order history for the fictional "Example Factory".
+
+Every value here is invented. The generating rule below is a hypothesis written by the
+author to make the "registered lead time" problem visible: the real lead time drifts away
+from the master-data value because of shop load (non-linearly), late raw material,
+order complexity and plain noise. A model trained on these data may simply learn this
+rule back, so its accuracy says nothing about real factories.
+
+Units: days for every time quantity. Values are rounded to 2 decimals so the canonical
+CSV is byte-identical on every operating system.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+SEED = 2026
+N_ORDERS = 2000
+START_DATE = "2025-01-02"
+END_DATE = "2026-10-30"
+
+# Product families: registered lead time (master data, fixed per family) and the usual
+# range of routing operations.
+FAMILIES: dict[str, dict[str, int]] = {
+    "brackets": {"registered_lead_time_days": 6, "ops_min": 3, "ops_max": 5},
+    "shafts": {"registered_lead_time_days": 8, "ops_min": 4, "ops_max": 7},
+    "housings": {"registered_lead_time_days": 10, "ops_min": 5, "ops_max": 9},
+    "assemblies": {"registered_lead_time_days": 14, "ops_min": 8, "ops_max": 14},
+}
+FAMILY_PROBS = {"brackets": 0.30, "shafts": 0.25, "housings": 0.25, "assemblies": 0.20}
+
+TIER_PROBS = {"A": 0.20, "B": 0.50, "C": 0.30}
+# Extra days quoted on top of the registered lead time, by customer tier (inclusive range).
+# Strategic customers (A) get tighter promises.
+DUE_BUFFER_DAYS = {"A": (0, 2), "B": (1, 4), "C": (2, 6)}
+
+QUANTITY_MIN, QUANTITY_MAX = 10, 500
+LOAD_MIN, LOAD_MAX = 40.0, 100.0
+SUPPLIER_DELAY_MAX = 8.0
+
+# Generating rule (hypothesis of the simulated base).
+LOAD_KNEE_PCT = 70.0  # congestion starts to bite above this load
+LOAD_EFFECT = 0.6  # fraction of the registered lead time added at 100 % load (quadratic)
+SUPPLIER_PASS_THROUGH = 0.7  # share of the supplier's historical delay that reaches the order
+OPS_EFFECT_DAYS = 0.35  # days per operation above the family's typical routing
+QUANTITY_EFFECT_DAYS = 0.6  # days per unit of log(quantity / 100)
+NOISE_SD_FRACTION = 0.12  # noise sd as a fraction of the registered lead time
+MIN_LEAD_FRACTION = 0.5  # a real lead time never drops below half of the registered one
+
+COLUMNS = [
+    "order_id",
+    "family",
+    "quantity",
+    "n_operations",
+    "shop_load_pct",
+    "supplier_delay_days",
+    "customer_tier",
+    "release_date",
+    "release_day",
+    "due_days",
+    "due_date",
+    "registered_lead_time_days",
+    "real_lead_time_days",
+    "completion_date",
+    "actual_delay_days",
+    "late",
+]
+
+# Fields that only exist after the order is finished. Never usable as forecast features.
+POST_RELEASE_COLUMNS = ["real_lead_time_days", "completion_date", "actual_delay_days", "late"]
+
+
+def _shop_load(release_day: np.ndarray, rng: np.random.Generator) -> np.ndarray:
+    """Shop load at release: yearly seasonality, a slow upward trend and noise."""
+    season = 12.0 * np.sin(2.0 * np.pi * release_day / 365.0)
+    trend = 6.0 * release_day / release_day.max()
+    noise = rng.normal(0.0, 7.0, size=release_day.size)
+    return np.clip(72.0 + season + trend + noise, LOAD_MIN, LOAD_MAX)
+
+
+def generate_orders(seed: int = SEED, n_orders: int = N_ORDERS) -> pd.DataFrame:
+    """Generate the fictional order history, sorted by release date."""
+    rng = np.random.default_rng(seed)
+    start = pd.Timestamp(START_DATE)
+    span = (pd.Timestamp(END_DATE) - start).days
+
+    release_day = np.sort(rng.integers(0, span + 1, size=n_orders))
+    families = rng.choice(list(FAMILY_PROBS), size=n_orders, p=list(FAMILY_PROBS.values()))
+    tiers = rng.choice(list(TIER_PROBS), size=n_orders, p=list(TIER_PROBS.values()))
+
+    quantity = np.clip(np.round(rng.lognormal(np.log(100.0), 0.6, size=n_orders)), QUANTITY_MIN, QUANTITY_MAX)
+    ops_min = np.array([FAMILIES[f]["ops_min"] for f in families])
+    ops_max = np.array([FAMILIES[f]["ops_max"] for f in families])
+    n_ops = rng.integers(ops_min, ops_max + 1)
+    load = np.round(_shop_load(release_day, rng), 1)
+    supplier = np.round(np.clip(rng.gamma(2.0, 0.8, size=n_orders), 0.0, SUPPLIER_DELAY_MAX), 2)
+    registered = np.array([FAMILIES[f]["registered_lead_time_days"] for f in families], dtype=float)
+
+    congestion = LOAD_EFFECT * registered * (np.maximum(load - LOAD_KNEE_PCT, 0.0) / (100.0 - LOAD_KNEE_PCT)) ** 2
+    complexity = OPS_EFFECT_DAYS * (n_ops - (ops_min + ops_max) / 2.0)
+    size_effect = QUANTITY_EFFECT_DAYS * np.log(quantity / 100.0)
+    noise = rng.normal(0.0, NOISE_SD_FRACTION * registered)
+    real = registered + congestion + SUPPLIER_PASS_THROUGH * supplier + complexity + size_effect + noise
+    real = np.round(np.maximum(real, MIN_LEAD_FRACTION * registered), 2)
+
+    low = np.array([DUE_BUFFER_DAYS[t][0] for t in tiers])
+    high = np.array([DUE_BUFFER_DAYS[t][1] for t in tiers])
+    due_days = registered.astype(int) + rng.integers(low, high + 1)
+
+    release = start + pd.to_timedelta(release_day, unit="D")
+    due = release + pd.to_timedelta(due_days, unit="D")
+    completion = release + pd.to_timedelta(np.ceil(real), unit="D")
+
+    frame = pd.DataFrame(
+        {
+            "order_id": [f"OP-{i:05d}" for i in range(1, n_orders + 1)],
+            "family": families,
+            "quantity": quantity.astype(int),
+            "n_operations": n_ops.astype(int),
+            "shop_load_pct": load,
+            "supplier_delay_days": supplier,
+            "customer_tier": tiers,
+            "release_date": release.strftime("%Y-%m-%d"),
+            "release_day": release_day.astype(int),
+            "due_days": due_days.astype(int),
+            "due_date": due.strftime("%Y-%m-%d"),
+            "registered_lead_time_days": registered.astype(int),
+            "real_lead_time_days": real,
+            "completion_date": completion.strftime("%Y-%m-%d"),
+            "actual_delay_days": np.round(np.maximum(real - due_days, 0.0), 2),
+            "late": real > due_days,
+        }
+    )
+    return frame[COLUMNS]
+
+
+def to_canonical_csv(frame: pd.DataFrame) -> str:
+    """Serialize with fixed formatting and LF line endings (same bytes on every OS)."""
+    return frame.to_csv(index=False, lineterminator="\n", float_format="%.2f")
+
+
+def write_orders(path: str = "data/orders.csv") -> None:
+    """Regenerate the versioned CSV."""
+    with open(path, "w", encoding="utf-8", newline="") as handle:
+        handle.write(to_canonical_csv(generate_orders()))
+
+
+if __name__ == "__main__":
+    write_orders()
