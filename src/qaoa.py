@@ -241,7 +241,7 @@ def statevector(problem: Problem, params: np.ndarray) -> np.ndarray:
     n = problem.n_qubits
     gammas, betas = _split(params)
     psi = np.full(2**n, 2 ** (-n / 2), dtype=complex)  # H on every qubit: uniform superposition
-    for gamma, beta in zip(gammas, betas):
+    for gamma, beta in zip(gammas, betas, strict=True):
         # Cost layer: H_C is diagonal, so exp(-i gamma H_C) is a phase on each basis state.
         psi = psi * np.exp(-1j * gamma * problem.cost_diagonal)
         # Mixer layer: exp(-i beta X) = cos(beta) I - i sin(beta) X on every qubit. The same
@@ -273,7 +273,7 @@ def simulate(problem: Problem, params: np.ndarray) -> np.ndarray:
 
 
 def expected_energy(problem: Problem, params: np.ndarray) -> float:
-    """Expected normalized energy ``<gamma, beta| H_C |gamma, beta>``.
+    """Compute the expected normalized energy ``<gamma, beta| H_C |gamma, beta>``.
 
     Parameters
     ----------
@@ -357,7 +357,10 @@ def build_circuit(problem: Problem, p: int, measure: bool = True) -> QuantumCirc
     gamma, beta = ParameterVector("gamma", p), ParameterVector("beta", p)
     circuit = QuantumCircuit(n, name=f"qaoa_p{p}")
     circuit.h(range(n))
-    terms = [(label, coeff.real) for label, coeff in zip(problem.cost_operator.paulis.to_labels(), problem.cost_operator.coeffs)]
+    terms = [
+        (label, coeff.real)
+        for label, coeff in zip(problem.cost_operator.paulis.to_labels(), problem.cost_operator.coeffs, strict=True)
+    ]
     for layer in range(p):
         for label, coeff in terms:
             # Pauli labels are little-endian: character -1 - q acts on qubit q.
@@ -452,6 +455,7 @@ def optimize(
     Each start keeps the better of its starting point and COBYLA's final point, so a search
     started from a known point is never worse than that point.
     """
+
     def objective(x: np.ndarray) -> float:
         return expected_energy(problem, x) if cvar_alpha is None else cvar(problem, x, cvar_alpha)
 
@@ -618,7 +622,10 @@ def metrics(problem: Problem, probabilities: np.ndarray, seed: int = SEED, shots
     sample = rng.choice(len(marginal), size=shots, p=p / p.sum())
     feasible_sample = sample[problem.feasible[sample]]
     best_sample = problem.decision_values[feasible_sample].max() if len(feasible_sample) else 0.0
-    ratio = (lambda value: float(value / optimum_value) if optimum_value > 0 else 1.0)
+
+    def ratio(value: float) -> float:
+        return float(value / optimum_value) if optimum_value > 0 else 1.0
+
     return {
         "p_optimum": float(marginal[problem.optimum_index]),
         "p_feasible": float(marginal[problem.feasible].sum()),
@@ -776,29 +783,40 @@ def load_fake_backend(name: str):
     return getattr(fake_provider, name)()
 
 
-def fake_backend_summaries() -> dict[str, dict]:
-    """Median CZ and readout errors of each candidate, from its own calibration snapshot.
+def calibration_summary(backend) -> dict:
+    """Median CZ and readout errors of a backend, from its own calibration data.
+
+    Parameters
+    ----------
+    backend : qiskit.providers.BackendV2
+        A fake backend (calibration snapshot) or a real one (latest calibration).
 
     Returns
     -------
     dict
-        For each name in ``FAKE_BACKENDS``: ``median_cz_error`` (over all couplers),
-        ``median_readout_error`` (over all qubits), ``n_couplers``, ``num_qubits``,
-        ``backend_name``.
+        ``median_cz_error`` (over all couplers), ``median_readout_error`` (over all qubits),
+        ``n_couplers``, ``num_qubits`` and ``backend_name``.
     """
-    out = {}
-    for name in FAKE_BACKENDS:
-        backend = load_fake_backend(name)
-        cz = [p.error for p in backend.target["cz"].values() if p is not None and p.error is not None]
-        readout = [p.error for p in backend.target["measure"].values() if p is not None and p.error is not None]
-        out[name] = {
-            "backend_name": backend.name,
-            "num_qubits": int(backend.num_qubits),
-            "n_couplers": len(cz),
-            "median_cz_error": float(np.median(cz)),
-            "median_readout_error": float(np.median(readout)),
-        }
-    return out
+    cz = [p.error for p in backend.target["cz"].values() if p is not None and p.error is not None]
+    readout = [p.error for p in backend.target["measure"].values() if p is not None and p.error is not None]
+    return {
+        "backend_name": backend.name,
+        "num_qubits": int(backend.num_qubits),
+        "n_couplers": len(cz),
+        "median_cz_error": float(np.median(cz)),
+        "median_readout_error": float(np.median(readout)),
+    }
+
+
+def fake_backend_summaries() -> dict[str, dict]:
+    """Calibration summary of each fake candidate in ``FAKE_BACKENDS``.
+
+    Returns
+    -------
+    dict
+        Name of each fake backend class mapped to :func:`calibration_summary`.
+    """
+    return {name: calibration_summary(load_fake_backend(name)) for name in FAKE_BACKENDS}
 
 
 def choose_fake_backend(summaries: dict[str, dict]) -> str:

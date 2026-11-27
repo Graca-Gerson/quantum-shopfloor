@@ -54,40 +54,79 @@ class Mutation:
 
 
 MUTATIONS = [
-    Mutation("M01", "penalty sign flipped (violations rewarded)",
-             "penalty = PENALTY_FACTOR * float(v.sum())", "penalty = -PENALTY_FACTOR * float(v.sum())"),
-    Mutation("M02", "penalty weight too small (lambda = 0.5 x sum of values)",
-             "PENALTY_FACTOR = 1.1", "PENALTY_FACTOR = 0.5"),
-    Mutation("M03", "penalty weight at the edge (lambda = 1.0 x sum of values)",
-             "PENALTY_FACTOR = 1.1", "PENALTY_FACTOR = 1.0"),
-    Mutation("M04", "last slack bit missing (slack covers only 0..7)",
-             "    if remainder > 0:\n        weights.append(remainder)", "    pass"),
-    Mutation("M05", "linear coefficient of the penalty expansion wrong (-C c instead of -2 C c)",
-             "c**2 - 2.0 * capacity * c", "c**2 - capacity * c"),
-    Mutation("M06", "objective sign flipped (value minimized)",
-             "linear[: len(v)] -= v", "linear[: len(v)] += v"),
-    Mutation("M07", "quadratic term missing the factor 2",
-             "2.0 * penalty * np.outer(c, c)", "penalty * np.outer(c, c)"),
-    Mutation("M08", "quadratic matrix keeps the diagonal (c_q^2 counted twice)",
-             "np.outer(c, c), k=1)", "np.outer(c, c), k=0)"),
-    Mutation("M09", "capacity off by one in the penalty",
-             "c**2 - 2.0 * capacity * c", "c**2 - 2.0 * (capacity - 1) * c"),
-    Mutation("M10", "constant term of the QUBO dropped",
-             "offset = penalty * float(capacity) ** 2", "offset = 0.0"),
-    Mutation("M11", "qubit order reversed when decoding a basis state",
-             "(int(index) >> q) & 1", "(int(index) >> (model.n_qubits - 1 - q)) & 1"),
-    Mutation("M12", "qubit order reversed when reading a Qiskit bitstring",
-             "int(ch) for ch in reversed(bitstring)", "int(ch) for ch in bitstring"),
-    Mutation("M13", "Ising field sign flipped (z = (1 + Z)/2 used for the linear part)",
-             "h = -a / 2.0 - symmetric.sum(axis=1) / 4.0", "h = a / 2.0 - symmetric.sum(axis=1) / 4.0"),
-    Mutation("M14", "Ising field missing the coupling contribution sign",
-             "h = -a / 2.0 - symmetric.sum(axis=1) / 4.0", "h = -a / 2.0 + symmetric.sum(axis=1) / 4.0"),
-    Mutation("M15", "Ising coupling with the wrong factor (Q/2 instead of Q/4)",
-             "float(coupling[p, q] / 4.0)", "float(coupling[p, q] / 2.0)"),
-    Mutation("M16", "Ising constant missing the coupling part",
-             " + float(coupling.sum()) / 4.0", ""),
-    Mutation("M17", "negative values accepted",
-             "if np.any(v < 0):", "if np.any(v < -1):"),
+    Mutation(
+        "M01",
+        "penalty sign flipped (violations rewarded)",
+        "penalty = PENALTY_FACTOR * float(v.sum())",
+        "penalty = -PENALTY_FACTOR * float(v.sum())",
+    ),
+    Mutation(
+        "M02", "penalty weight too small (lambda = 0.5 x sum of values)", "PENALTY_FACTOR = 1.1", "PENALTY_FACTOR = 0.5"
+    ),
+    Mutation(
+        "M03",
+        "penalty weight at the edge (lambda = 1.0 x sum of values)",
+        "PENALTY_FACTOR = 1.1",
+        "PENALTY_FACTOR = 1.0",
+    ),
+    Mutation(
+        "M04",
+        "last slack bit missing (slack covers only 0..7)",
+        "    if remainder > 0:\n        weights.append(remainder)",
+        "    pass",
+    ),
+    Mutation(
+        "M05",
+        "linear coefficient of the penalty expansion wrong (-C c instead of -2 C c)",
+        "c**2 - 2.0 * capacity * c",
+        "c**2 - capacity * c",
+    ),
+    Mutation("M06", "objective sign flipped (value minimized)", "linear[: len(v)] -= v", "linear[: len(v)] += v"),
+    Mutation(
+        "M07", "quadratic term missing the factor 2", "2.0 * penalty * np.outer(c, c)", "penalty * np.outer(c, c)"
+    ),
+    Mutation(
+        "M08",
+        "quadratic matrix keeps the diagonal (c_q^2 counted twice)",
+        "np.outer(c, c), k=1)",
+        "np.outer(c, c), k=0)",
+    ),
+    Mutation(
+        "M09", "capacity off by one in the penalty", "c**2 - 2.0 * capacity * c", "c**2 - 2.0 * (capacity - 1) * c"
+    ),
+    Mutation("M10", "constant term of the QUBO dropped", "offset = penalty * float(capacity) ** 2", "offset = 0.0"),
+    Mutation(
+        "M11",
+        "qubit order reversed when decoding a basis state",
+        "(int(index) >> q) & 1",
+        "(int(index) >> (model.n_qubits - 1 - q)) & 1",
+    ),
+    Mutation(
+        "M12",
+        "qubit order reversed when reading a Qiskit bitstring",
+        "int(ch) for ch in reversed(bitstring)",
+        "int(ch) for ch in bitstring",
+    ),
+    Mutation(
+        "M13",
+        "Ising field sign flipped (z = (1 + Z)/2 used for the linear part)",
+        "h = -a / 2.0 - symmetric.sum(axis=1) / 4.0",
+        "h = a / 2.0 - symmetric.sum(axis=1) / 4.0",
+    ),
+    Mutation(
+        "M14",
+        "Ising field missing the coupling contribution sign",
+        "h = -a / 2.0 - symmetric.sum(axis=1) / 4.0",
+        "h = -a / 2.0 + symmetric.sum(axis=1) / 4.0",
+    ),
+    Mutation(
+        "M15",
+        "Ising coupling with the wrong factor (Q/2 instead of Q/4)",
+        "float(coupling[p, q] / 4.0)",
+        "float(coupling[p, q] / 2.0)",
+    ),
+    Mutation("M16", "Ising constant missing the coupling part", " + float(coupling.sum()) / 4.0", ""),
+    Mutation("M17", "negative values accepted", "if np.any(v < 0):", "if np.any(v < -1):"),
 ]
 
 
@@ -95,7 +134,10 @@ def _run_tests(workdir: Path) -> tuple[bool, list[str]]:
     """Run the formulation tests in ``workdir`` and return (passed, failing test names)."""
     proc = subprocess.run(
         [sys.executable, "-m", "pytest", TESTS, "-q", "-rf", "-p", "no:cacheprovider"],
-        cwd=workdir, capture_output=True, text=True, check=False,
+        cwd=workdir,
+        capture_output=True,
+        text=True,
+        check=False,
     )
     failing = sorted(set(re.findall(r"^FAILED [^:]+::([A-Za-z0-9_]+)", proc.stdout, re.M)))
     errors = re.findall(r"^ERROR ", proc.stdout, re.M)

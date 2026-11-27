@@ -99,7 +99,9 @@ def run_ideal(books: list[order_book.Book], cvar_alpha: float | None = None) -> 
                 "objective_value": opt.energy,
                 "n_evaluations": opt.n_evaluations,
                 "n_starts": opt.n_starts,
-                "winning_start": ("interp", "padded previous")[opt.best_start] if p > 1 and opt.best_start < 2 else "random",
+                "winning_start": ("interp", "padded previous")[opt.best_start]
+                if p > 1 and opt.best_start < 2
+                else "random",
             }
         rows.append(
             {
@@ -130,12 +132,17 @@ def run_ideal(books: list[order_book.Book], cvar_alpha: float | None = None) -> 
         }
     chosen = qaoa.choose_p({p: summary[str(p)]["median_p_optimum"] for p in qaoa.P_VALUES})
     col = [r["by_p"][str(chosen)] for r in rows]
-    verdict = qaoa.verdict_ideal([c["p_optimum"] for c in col], [c["feasible_gain"] for c in col],
-                                 hits=int(sum(c["decision_is_optimum"] for c in col)))
+    verdict = qaoa.verdict_ideal(
+        [c["p_optimum"] for c in col],
+        [c["feasible_gain"] for c in col],
+        hits=int(sum(c["decision_is_optimum"] for c in col)),
+    )
     return {
         "layer": "ideal (exact statevector)",
         "objective": "expected energy" if cvar_alpha is None else f"CVaR, alpha = {cvar_alpha}",
-        "analysis": "primary (pre-registered)" if cvar_alpha is None else "secondary (decided after the primary result)",
+        "analysis": "primary (pre-registered)"
+        if cvar_alpha is None
+        else "secondary (decided after the primary result)",
         "n_books": len(rows),
         "uniform_p_optimum": 1.0 / 128,
         "median_uniform_p_feasible": float(np.median([r["uniform"]["p_feasible"] for r in rows])),
@@ -196,7 +203,10 @@ def run_noisy(books: list[order_book.Book], ideal: dict, showcase: int) -> dict:
                 },
             }
         )
-        print(f"book {index}: P(opt)={m['p_optimum']:.4f} (ideal {ideal_row['p_optimum']:.4f}), depth {run.depth}, 2q {run.two_qubit_gates}")
+        print(
+            f"book {index}: P(opt)={m['p_optimum']:.4f} (ideal {ideal_row['p_optimum']:.4f}), "
+            f"depth {run.depth}, 2q {run.two_qubit_gates}"
+        )
     verdict = qaoa.verdict_noisy([r["p_optimum"] for r in rows], [r["fraction_of_ideal"] for r in rows])
     return {
         "layer": "noisy simulator (Aer with the fake backend's noise model)",

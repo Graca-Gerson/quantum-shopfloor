@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import itertools
+
 import numpy as np
 import pytest
 from qiskit.quantum_info import Statevector
@@ -119,12 +121,12 @@ def test_interp_initialization_follows_zhou_et_al() -> None:
 
 
 def test_best_energy_does_not_increase_with_depth(toy, books) -> None:
-    """p + 1 contains p as a special case, so a working search never gets worse with depth."""
+    """P + 1 contains p as a special case, so a working search never gets worse with depth."""
     # Book 13 is where INTERP plus random starts still ended 0.004 higher at p = 3 than at p = 2.
     for problem in (toy, qaoa.prepare(qubo.from_book(books[13]))):
         results = qaoa.optimize_depths(problem)
         energies = [results[p].energy for p in qaoa.P_VALUES]
-        assert all(later <= earlier + 1e-12 for earlier, later in zip(energies, energies[1:])), energies
+        assert all(later <= earlier + 1e-12 for earlier, later in itertools.pairwise(energies)), energies
         assert results[2].n_starts == qaoa.N_STARTS + 2  # INTERP, the padded previous angles, the random ones
 
 
@@ -274,6 +276,6 @@ def test_cvar_matches_the_definition(toy) -> None:
 def test_cvar_search_never_gets_worse_with_depth(toy) -> None:
     results = qaoa.optimize_depths(toy, cvar_alpha=qaoa.CVAR_ALPHA)
     values = [results[p].energy for p in qaoa.P_VALUES]
-    assert all(later <= earlier + 1e-12 for earlier, later in zip(values, values[1:])), values
+    assert all(later <= earlier + 1e-12 for earlier, later in itertools.pairwise(values)), values
     x = results[1].params
     assert results[1].energy == pytest.approx(qaoa.cvar(toy, x, qaoa.CVAR_ALPHA))

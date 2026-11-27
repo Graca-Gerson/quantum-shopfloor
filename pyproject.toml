@@ -9,3 +9,21 @@ license = "MIT"
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-ra"
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+extend-include = ["*.ipynb"]
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes, import order, pyupgrade, bugbear and pydocstyle (NumPy convention).
+select = ["E", "W", "F", "I", "UP", "B", "D"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
+
+[tool.ruff.lint.per-file-ignores]
+# Test functions are named after the behaviour they check; module docstrings are still required.
+"tests/*" = ["D101", "D102", "D103", "D104", "D105", "D106", "D107"]
+# Notebook cells are narrated by the Markdown cells around them.
+"*.ipynb" = ["D", "E402"]

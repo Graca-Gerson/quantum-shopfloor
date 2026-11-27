@@ -296,7 +296,7 @@ def to_ising(model: Qubo) -> Ising:
     h = -a / 2.0 - symmetric.sum(axis=1) / 4.0
     terms: list[tuple[str, list[int], float]] = [("Z", [q], float(h[q])) for q in range(n) if h[q] != 0.0]
     rows, cols = np.nonzero(coupling)
-    terms += [("ZZ", [int(p), int(q)], float(coupling[p, q] / 4.0)) for p, q in zip(rows, cols)]
+    terms += [("ZZ", [int(p), int(q)], float(coupling[p, q] / 4.0)) for p, q in zip(rows, cols, strict=True)]
     constant = model.offset + float(a.sum()) / 2.0 + float(coupling.sum()) / 4.0
     # from_sparse_list places each coefficient on the listed qubit indices, so the label order
     # (rightmost character = qubit 0) is handled by Qiskit and cannot be reversed by mistake.

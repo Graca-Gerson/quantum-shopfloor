@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src import data, forecast, order_book
+from src import forecast, order_book
 
 
 @pytest.fixture(scope="module")
@@ -62,7 +62,9 @@ def test_blocks_and_capacity_follow_the_parameters(batch) -> None:
     for book in batch:
         assert book.capacity_blocks == 8
         assert book.orders["blocks"].between(1, order_book.MAX_BLOCKS).all()
-        expected = np.clip(np.ceil(book.orders["n_operations"] / order_book.OPERATIONS_PER_BLOCK), 1, order_book.MAX_BLOCKS)
+        expected = np.clip(
+            np.ceil(book.orders["n_operations"] / order_book.OPERATIONS_PER_BLOCK), 1, order_book.MAX_BLOCKS
+        )
         assert (book.orders["blocks"] == expected).all()
 
 
@@ -81,8 +83,11 @@ def test_decision_inputs_do_not_depend_on_real_lead_times(context) -> None:
     tampered_test = context.split.test.copy()
     # Push every real lead time far up: the same orders stay open, the realized values change.
     tampered_test["real_lead_time_days"] = tampered_test["real_lead_time_days"] + 100.0
-    tampered = order_book.Context(split=forecast.Split(**{**context.split.__dict__, "test": tampered_test}),
-                                  model=context.model, residuals=context.residuals)
+    tampered = order_book.Context(
+        split=forecast.Split(**{**context.split.__dict__, "test": tampered_test}),
+        model=context.model,
+        residuals=context.residuals,
+    )
     again = order_book.book_from_ids(tampered, list(book.orders["order_id"]))
     cols = ["predicted_lead_time_days", "risk_without", "risk_with", "value", "blocks"]
     pd.testing.assert_frame_equal(book.orders[cols].reset_index(drop=True), again.orders[cols].reset_index(drop=True))
@@ -154,7 +159,9 @@ def test_batch_statistics_on_toy_books() -> None:
 def test_sampler_gives_up_instead_of_looping_forever(context) -> None:
     empty = forecast.Split(**{**context.split.__dict__, "test": context.split.test.iloc[:3]})
     with pytest.raises(RuntimeError, match="open orders"):
-        order_book.sample_books(order_book.Context(split=empty, model=context.model, residuals=context.residuals), n_books=1)
+        order_book.sample_books(
+            order_book.Context(split=empty, model=context.model, residuals=context.residuals), n_books=1
+        )
 
 
 def test_showcase_is_the_first_book_where_the_due_date_rule_misses(batch) -> None:

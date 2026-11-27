@@ -129,7 +129,7 @@ def test_a_wrong_slack_costs_at_least_the_penalty(models) -> None:
 
 
 def test_ground_state_decodes_to_the_brute_force_optimum(books, models) -> None:
-    for book, model in zip(books, models):
+    for book, model in zip(books, models, strict=True):
         k = int(np.argmin(qubo.all_energies(model)))
         assert qubo.decision_from_index(model, k) == order_book.optimum(book).selection
 

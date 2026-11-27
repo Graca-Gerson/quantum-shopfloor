@@ -48,6 +48,23 @@ REFERENCE = "registered_lead_time"
 
 @dataclass(frozen=True)
 class Split:
+    """Temporal 60 / 20 / 20 split of the order history.
+
+    Attributes
+    ----------
+    train : pandas.DataFrame
+        Orders released before validation starts AND finished before it starts.
+    validation : pandas.DataFrame
+        Every order released in the validation window.
+    validation_labeled : pandas.DataFrame
+        Validation orders finished before the test window starts (used for model choice and
+        residuals).
+    test : pandas.DataFrame
+        Every order released in the test window (reporting only).
+    n_released_train : int
+        Orders released in the training window, finished or not.
+    """
+
     train: pd.DataFrame  # released before validation AND finished before validation starts
     validation: pd.DataFrame  # every order released in the validation window
     validation_labeled: pd.DataFrame  # validation orders finished before the test starts
@@ -57,6 +74,24 @@ class Split:
 
 @dataclass
 class ForecastResult:
+    """Fitted models, the model choice and the test metrics.
+
+    Attributes
+    ----------
+    chosen_model : str
+        Name of the model with the lowest validation MAE.
+    validation_mae : dict of str to float
+        Validation MAE of each model, in days.
+    test_metrics : dict
+        Test metrics of each model and of the registered lead time (the reference).
+    residuals : numpy.ndarray
+        Validation residuals (real minus predicted, days) of the chosen model.
+    reference_residuals : numpy.ndarray
+        Validation residuals of the registered lead time.
+    models : dict of str to sklearn.pipeline.Pipeline
+        Fitted pipelines.
+    """
+
     chosen_model: str
     validation_mae: dict[str, float]
     test_metrics: dict[str, dict[str, float]]
@@ -66,7 +101,25 @@ class ForecastResult:
 
 
 def build_features(frame: pd.DataFrame, features: list[str] | None = None) -> pd.DataFrame:
-    """Model inputs. Refuses any post-release column."""
+    """Build the model inputs, refusing any post-release column.
+
+    Parameters
+    ----------
+    frame : pandas.DataFrame
+        Orders with at least the requested columns and ``release_date``.
+    features : list of str, optional
+        Columns to use (default ``FEATURES``).
+
+    Returns
+    -------
+    pandas.DataFrame
+        The feature columns, with ``release_month`` derived from the release date.
+
+    Raises
+    ------
+    ValueError
+        If a requested feature only exists after release (leakage guard).
+    """
     features = list(FEATURES if features is None else features)
     leaky = sorted(set(features) & set(data.POST_RELEASE_COLUMNS))
     if leaky:
@@ -76,7 +129,24 @@ def build_features(frame: pd.DataFrame, features: list[str] | None = None) -> pd
 
 
 def temporal_split(frame: pd.DataFrame) -> Split:
-    """60 / 20 / 20 by release date, cutting only between different dates."""
+    """Split 60 / 20 / 20 by release date, cutting only between different dates.
+
+    Parameters
+    ----------
+    frame : pandas.DataFrame
+        The order history.
+
+    Returns
+    -------
+    Split
+        Train, validation and test parts.
+
+    Notes
+    -----
+    A label exists only once an order is finished. Training keeps only orders finished
+    before the validation window opens, and the validation labels only orders finished before
+    the test window opens, so no part learns from a future it could not have seen.
+    """
     ordered = frame.sort_values(["release_date", "order_id"], kind="stable").reset_index(drop=True)
     n = len(ordered)
     validation_start = ordered["release_date"].iloc[int(TRAIN_SHARE * n)]
@@ -102,7 +172,18 @@ def _pipeline(regressor) -> Pipeline:
 
 
 def fit_models(train: pd.DataFrame) -> dict[str, Pipeline]:
-    """Fit the two pre-registered models with fixed hyperparameters (no search)."""
+    """Fit the two pre-registered models with fixed hyperparameters (no search).
+
+    Parameters
+    ----------
+    train : pandas.DataFrame
+        Training orders (with ``real_lead_time_days``).
+
+    Returns
+    -------
+    dict of str to sklearn.pipeline.Pipeline
+        ``linear_regression`` and ``gradient_boosting``, both fitted.
+    """
     target = train["real_lead_time_days"].to_numpy()
     models = {
         "linear_regression": _pipeline(LinearRegression()),
@@ -114,6 +195,20 @@ def fit_models(train: pd.DataFrame) -> dict[str, Pipeline]:
 
 
 def predict(model: Pipeline, frame: pd.DataFrame) -> np.ndarray:
+    """Predict the lead time of each order, in days.
+
+    Parameters
+    ----------
+    model : sklearn.pipeline.Pipeline
+        A fitted pipeline from :func:`fit_models`.
+    frame : pandas.DataFrame
+        Orders with the release-time columns.
+
+    Returns
+    -------
+    numpy.ndarray
+        Predicted lead time in days, one per order.
+    """
     return model.predict(build_features(frame))
 
 
@@ -124,18 +219,46 @@ def delay_risk(
     elapsed_days: np.ndarray | None = None,
     reduction_days: np.ndarray | None = None,
 ) -> np.ndarray:
-    """P(real lead time - reduction > due days), with real = predicted + residual.
+    """Probability that an order finishes after its due date.
 
-    When ``elapsed_days`` is given, the order is known to be still open after that many
-    days, so the probability is conditioned on real lead time > elapsed days.
+    ``P(real - reduction > due)``, with ``real = predicted + residual`` and the residual drawn
+    from the empirical validation residuals.
+
+    Parameters
+    ----------
+    predicted_days : numpy.ndarray
+        Predicted lead time of each order, in days.
+    due_days : numpy.ndarray
+        Days from release to the due date.
+    residuals : numpy.ndarray
+        Validation residuals (real minus predicted, days) of the model.
+    elapsed_days : numpy.ndarray, optional
+        Days since release on the plan date. If given, the order is known to be still open,
+        so the probability is conditioned on ``real > elapsed``.
+    reduction_days : numpy.ndarray, optional
+        Lead-time reduction bought with overtime, in days (default none).
+
+    Returns
+    -------
+    numpy.ndarray
+        Delay risk in ``[0, 1]`` for each order.
+
+    Notes
+    -----
+    Empirical residuals instead of a normal error: the simulated lead times are skewed
+    (congestion only adds time), and the residuals carry that shape into the risk.
     """
     predicted = np.asarray(predicted_days, dtype=float)
     due = np.asarray(due_days, dtype=float)
     reduction = np.zeros_like(predicted) if reduction_days is None else np.asarray(reduction_days, dtype=float)
+    # One row per order, one column per residual: each cell is one plausible real lead time.
     res = np.asarray(residuals, dtype=float)[None, :]
+    # Late when predicted + residual - reduction > due, rearranged to compare residuals only.
     late = res > (due + reduction - predicted)[:, None]
     if elapsed_days is None:
         return late.mean(axis=1)
+    # Conditioning on "still open": keep only the residuals for which the order would not have
+    # finished yet, then take the late share among them (P(late | open) = P(late and open) / P(open)).
     open_now = res > (np.asarray(elapsed_days, dtype=float) - predicted)[:, None]
     counts = open_now.sum(axis=1)
     # If no residual is compatible with "still open", the order is certainly running late.
@@ -158,7 +281,18 @@ def _metrics(predicted: np.ndarray, frame: pd.DataFrame, residuals: np.ndarray) 
 
 
 def run(split: Split) -> ForecastResult:
-    """Fit, choose by validation MAE, report on test."""
+    """Fit both models, choose by validation MAE, and report on the test split.
+
+    Parameters
+    ----------
+    split : Split
+        Output of :func:`temporal_split`.
+
+    Returns
+    -------
+    ForecastResult
+        Models, the choice, validation MAE, test metrics and residuals.
+    """
     models = fit_models(split.train)
     val = split.validation_labeled
     val_real = val["real_lead_time_days"].to_numpy()
@@ -169,7 +303,9 @@ def run(split: Split) -> ForecastResult:
     reference_val = val["registered_lead_time_days"].to_numpy(dtype=float)
     reference_residuals = val_real - reference_val
     test_metrics = {
-        REFERENCE: _metrics(split.test["registered_lead_time_days"].to_numpy(dtype=float), split.test, reference_residuals)
+        REFERENCE: _metrics(
+            split.test["registered_lead_time_days"].to_numpy(dtype=float), split.test, reference_residuals
+        )
     }
     for name, model in models.items():
         test_metrics[name] = _metrics(predict(model, split.test), split.test, val_real - val_pred[name])
@@ -195,11 +331,22 @@ _EPS = 1e-12  # guards threshold comparisons against floating-point representati
 
 
 def verdict(test_metrics: dict[str, dict[str, float]], chosen_model: str) -> str:
-    """Success / partial_success / failure, as pre-registered.
+    """Pre-registered forecast verdict.
 
-    Failure: MAE above 90 % of the reference, or no balanced-accuracy gain. Success: MAE at most
-    70 % of the reference, a gain of at least 0.10 and a lower Brier score. Anything else is
-    partial success (interpretation logged in the experiment plan's change log).
+    Parameters
+    ----------
+    test_metrics : dict
+        Test metrics per model, including the reference ``REFERENCE``.
+    chosen_model : str
+        The model chosen on validation.
+
+    Returns
+    -------
+    str
+        ``"success"``, ``"partial_success"`` or ``"failure"``. Failure: MAE above 90 % of the
+        reference, or no balanced-accuracy gain. Success: MAE at most 70 % of the reference, a
+        gain of at least 0.10 and a lower Brier score. Anything else is partial success
+        (interpretation logged in the experiment plan's change log).
     """
     ref = test_metrics[REFERENCE]
     model = test_metrics[chosen_model]
@@ -207,12 +354,28 @@ def verdict(test_metrics: dict[str, dict[str, float]], chosen_model: str) -> str
     ba_gain = model["balanced_accuracy_late"] - ref["balanced_accuracy_late"]
     if mae_ratio > FAILURE_MAE_RATIO + _EPS or ba_gain <= _EPS:
         return "failure"
-    if mae_ratio <= SUCCESS_MAE_RATIO + _EPS and ba_gain >= SUCCESS_BA_GAIN - _EPS and model["brier_risk"] < ref["brier_risk"]:
+    if (
+        mae_ratio <= SUCCESS_MAE_RATIO + _EPS
+        and ba_gain >= SUCCESS_BA_GAIN - _EPS
+        and model["brier_risk"] < ref["brier_risk"]
+    ):
         return "success"
     return "partial_success"
 
 
 def results_dict(result: ForecastResult) -> dict:
+    """Summarize a forecast run for the results file.
+
+    Parameters
+    ----------
+    result : ForecastResult
+        Output of :func:`run`.
+
+    Returns
+    -------
+    dict
+        Chosen model, validation MAE, test metrics, ratios against the reference and verdict.
+    """
     ref = result.test_metrics[REFERENCE]
     chosen = result.test_metrics[result.chosen_model]
     return {
@@ -226,6 +389,20 @@ def results_dict(result: ForecastResult) -> dict:
 
 
 def save_results(result: ForecastResult, path: str = RESULTS_PATH) -> dict:
+    """Write :func:`results_dict` as sorted JSON with LF line endings.
+
+    Parameters
+    ----------
+    result : ForecastResult
+        Output of :func:`run`.
+    path : str, optional
+        Destination (default ``results/forecast_metrics.json``).
+
+    Returns
+    -------
+    dict
+        The saved payload.
+    """
     import json
 
     payload = results_dict(result)
@@ -236,6 +413,18 @@ def save_results(result: ForecastResult, path: str = RESULTS_PATH) -> dict:
 
 
 def load_results(path: str | None = None) -> dict:
+    """Read the saved forecast results.
+
+    Parameters
+    ----------
+    path : str, optional
+        File to read (default: the versioned results file).
+
+    Returns
+    -------
+    dict
+        The saved payload.
+    """
     import json
     from pathlib import Path
 
