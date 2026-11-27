@@ -20,6 +20,20 @@ Every parameter that shapes a result is listed here with its value and the reaso
 | `data.QUANTITY_EFFECT_DAYS` | `0.6` | Bigger orders take longer, with diminishing effect (logarithmic in quantity). |
 | `data.NOISE_SD_FRACTION` | `0.12` | Noise of 12 % of the registered lead time keeps the problem honest: even the true rule cannot predict every order. |
 | `data.MIN_LEAD_FRACTION` | `0.5` | A floor so that noise never produces an implausibly short lead time. |
+| `data.FAMILIES` | `{'brackets': {'registered_lead_time_days': 6, 'ops_min': 3, 'ops_max': 5}, 'shafts': {'registered_lead_time_days': 8, 'ops_min': 4, 'ops_max': 7}, 'housings': {'registered_lead_time_days': 10, 'ops_min': 5, 'ops_max': 9}, 'assemblies': {'registered_lead_time_days': 14, 'ops_min': 8, 'ops_max': 14}}` | Four families from simple machined parts to assemblies. Registered lead times of 6 to 14 days are typical of a make-to-order job shop, and longer routings go with longer lead times. These values also set the reference forecast and, through the operations, the overtime blocks. |
+| `data.QUANTITY_MIN` | `10` | Smallest order worth releasing as a production order. |
+| `data.QUANTITY_MAX` | `500` | Largest batch the fictional shop takes in one order; it caps the long tail of the lognormal. |
+| `data.QUANTITY_MEDIAN` | `100.0` | Typical order of about 100 pieces; also the size at which the quantity effect is zero. |
+| `data.QUANTITY_LOG_SD` | `0.6` | Lognormal spread that places most orders between roughly 40 and 250 pieces, with a few large ones. |
+| `data.LOAD_MIN` | `40.0` | A running shop is rarely below 40 % load; it bounds the simulated series. |
+| `data.LOAD_MAX` | `100.0` | Load cannot exceed full capacity. |
+| `data.LOAD_BASE_PCT` | `72.0` | Average load slightly above the congestion knee, so delays are a common problem but not constant. |
+| `data.LOAD_SEASON_AMPLITUDE_PCT` | `12.0` | A visible yearly peak and valley of about 12 points, so busy and quiet periods both appear in every split. |
+| `data.LOAD_TREND_PCT` | `6.0` | Slow growth over the two years; the test period is slightly busier than training, which a model has to cope with. |
+| `data.LOAD_NOISE_SD_PCT` | `7.0` | Day-to-day variation around the seasonal curve. |
+| `data.SUPPLIER_DELAY_MAX` | `8.0` | Upper bound on a supplier's historical average delay. |
+| `data.SUPPLIER_DELAY_SHAPE` | `2.0` | Gamma shape giving a right-skewed delay: most suppliers are close to on time, a few are often late. |
+| `data.SUPPLIER_DELAY_SCALE` | `0.8` | Gamma scale; together with the shape, an average historical delay of 1.6 days. |
 
 ## Forecast (`src/forecast.py`)
 

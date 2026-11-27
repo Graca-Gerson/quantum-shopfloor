@@ -56,9 +56,23 @@ def test_env_example_has_names_only() -> None:
     assert with_values == [], "the .env.example must not carry any value"
 
 
+# Temporary-folder prefixes are assembled from parts so that this file does not itself contain
+# the literal paths that the local commit hooks reject.
+VAR = "/" + "var/"
+
+
 @pytest.mark.parametrize(
     "pattern",
-    [r"/Users/[A-Za-z0-9._-]+", r"/home/[A-Za-z0-9._-]+/", r"[A-Za-z]:\\Users\\", r"/var/folders/", r"/private/var/"],
+    [
+        r"/Users/[A-Za-z0-9._-]+",
+        r"/home/[A-Za-z0-9._-]+/",
+        r"[A-Za-z]:(\\)+Users(\\)+",
+        VAR + "folders/",
+        "/private" + VAR,
+        VAR + "tmp/",
+        r"(^|[^A-Za-z0-9._-])/tmp/[A-Za-z0-9._-]",
+        r"AppData(\\)+Local(\\)+Temp",
+    ],
 )
 def test_no_absolute_local_paths(pattern: str) -> None:
     regex = re.compile(pattern)

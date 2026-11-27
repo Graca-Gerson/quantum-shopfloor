@@ -35,9 +35,19 @@ TIER_PROBS = {"A": 0.20, "B": 0.50, "C": 0.30}
 # Strategic customers (A) get tighter promises.
 DUE_BUFFER_DAYS = {"A": (0, 2), "B": (1, 4), "C": (2, 6)}
 
-QUANTITY_MIN, QUANTITY_MAX = 10, 500
-LOAD_MIN, LOAD_MAX = 40.0, 100.0
+QUANTITY_MIN = 10
+QUANTITY_MAX = 500
+QUANTITY_MEDIAN = 100.0  # lognormal median (pieces)
+QUANTITY_LOG_SD = 0.6  # lognormal spread
+LOAD_MIN = 40.0
+LOAD_MAX = 100.0
+LOAD_BASE_PCT = 72.0  # average shop load
+LOAD_SEASON_AMPLITUDE_PCT = 12.0  # yearly cycle
+LOAD_TREND_PCT = 6.0  # slow growth over the whole history
+LOAD_NOISE_SD_PCT = 7.0  # day-to-day variation
 SUPPLIER_DELAY_MAX = 8.0
+SUPPLIER_DELAY_SHAPE = 2.0  # gamma shape
+SUPPLIER_DELAY_SCALE = 0.8  # gamma scale (days); mean = shape x scale = 1.6 days
 
 # Generating rule (hypothesis of the simulated base).
 LOAD_KNEE_PCT = 70.0  # congestion starts to bite above this load
@@ -73,10 +83,10 @@ POST_RELEASE_COLUMNS = ["real_lead_time_days", "completion_date", "actual_delay_
 
 def _shop_load(release_day: np.ndarray, rng: np.random.Generator) -> np.ndarray:
     """Shop load at release: yearly seasonality, a slow upward trend and noise."""
-    season = 12.0 * np.sin(2.0 * np.pi * release_day / 365.0)
-    trend = 6.0 * release_day / release_day.max()
-    noise = rng.normal(0.0, 7.0, size=release_day.size)
-    return np.clip(72.0 + season + trend + noise, LOAD_MIN, LOAD_MAX)
+    season = LOAD_SEASON_AMPLITUDE_PCT * np.sin(2.0 * np.pi * release_day / 365.0)
+    trend = LOAD_TREND_PCT * release_day / release_day.max()
+    noise = rng.normal(0.0, LOAD_NOISE_SD_PCT, size=release_day.size)
+    return np.clip(LOAD_BASE_PCT + season + trend + noise, LOAD_MIN, LOAD_MAX)
 
 
 def generate_orders(seed: int = SEED, n_orders: int = N_ORDERS) -> pd.DataFrame:
@@ -89,17 +99,17 @@ def generate_orders(seed: int = SEED, n_orders: int = N_ORDERS) -> pd.DataFrame:
     families = rng.choice(list(FAMILY_PROBS), size=n_orders, p=list(FAMILY_PROBS.values()))
     tiers = rng.choice(list(TIER_PROBS), size=n_orders, p=list(TIER_PROBS.values()))
 
-    quantity = np.clip(np.round(rng.lognormal(np.log(100.0), 0.6, size=n_orders)), QUANTITY_MIN, QUANTITY_MAX)
+    quantity = np.clip(np.round(rng.lognormal(np.log(QUANTITY_MEDIAN), QUANTITY_LOG_SD, size=n_orders)), QUANTITY_MIN, QUANTITY_MAX)
     ops_min = np.array([FAMILIES[f]["ops_min"] for f in families])
     ops_max = np.array([FAMILIES[f]["ops_max"] for f in families])
     n_ops = rng.integers(ops_min, ops_max + 1)
     load = np.round(_shop_load(release_day, rng), 1)
-    supplier = np.round(np.clip(rng.gamma(2.0, 0.8, size=n_orders), 0.0, SUPPLIER_DELAY_MAX), 2)
+    supplier = np.round(np.clip(rng.gamma(SUPPLIER_DELAY_SHAPE, SUPPLIER_DELAY_SCALE, size=n_orders), 0.0, SUPPLIER_DELAY_MAX), 2)
     registered = np.array([FAMILIES[f]["registered_lead_time_days"] for f in families], dtype=float)
 
     congestion = LOAD_EFFECT * registered * (np.maximum(load - LOAD_KNEE_PCT, 0.0) / (100.0 - LOAD_KNEE_PCT)) ** 2
     complexity = OPS_EFFECT_DAYS * (n_ops - (ops_min + ops_max) / 2.0)
-    size_effect = QUANTITY_EFFECT_DAYS * np.log(quantity / 100.0)
+    size_effect = QUANTITY_EFFECT_DAYS * np.log(quantity / QUANTITY_MEDIAN)
     noise = rng.normal(0.0, NOISE_SD_FRACTION * registered)
     real = registered + congestion + SUPPLIER_PASS_THROUGH * supplier + complexity + size_effect + noise
     real = np.round(np.maximum(real, MIN_LEAD_FRACTION * registered), 2)

@@ -26,6 +26,7 @@ OPERATIONS_PER_BLOCK = 4  # one 2-hour block per 4 routing operations, rounded u
 MAX_BLOCKS = 4
 DAYS_SAVED_PER_BLOCK = 0.5  # lead-time reduction for each block an order receives
 DELAY_COST_BY_TIER = {"A": 10.0, "B": 5.0, "C": 2.0}  # cost units per late order
+MAX_SAMPLING_ATTEMPTS_PER_BOOK = 1000  # safety stop: the sampler fails loudly instead of looping forever
 
 BOOK_COLUMNS = [
     "order_id",
@@ -103,7 +104,11 @@ def sample_books(context: Context, n_books: int = N_BOOKS, rng: np.random.Genera
     real = test["real_lead_time_days"].to_numpy()
     due_day = release + test["due_days"].to_numpy()
     books: list[Book] = []
+    attempts = 0
     while len(books) < n_books:
+        attempts += 1
+        if attempts > MAX_SAMPLING_ATTEMPTS_PER_BOOK * n_books:
+            raise RuntimeError(f"not enough open orders to build {n_books} books of {N_ORDERS_IN_BOOK}")
         anchor = int(rng.integers(len(test)))
         plan_day = release[anchor]
         open_now = (release <= plan_day) & (real > plan_day - release) & (due_day > plan_day)

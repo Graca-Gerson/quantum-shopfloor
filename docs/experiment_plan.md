@@ -117,3 +117,7 @@ The book shown in the demo and the video is **the first book of the 200-book bat
 | Date | Change | Reason |
 |---|---|---|
 | 2026-11-26 | Initial version | — |
+| 2026-11-26 | Training uses only orders already finished before the validation window starts (1,152 of the 1,200 released in the first 60 %); validation residuals use only orders finished before the test window (356 of 399). | Decided while writing the split, before any model was trained: an order still open has no known lead time at that moment, so using it would leak future labels. The censoring effect was checked afterwards and is negligible (validation residual mean 0.042 labelled vs 0.049 all). |
+| 2026-11-26 | Books contain only orders that are still open **and not yet past their due date** on the plan date. | Decided while writing the book sampler, before the batch was generated: overtime cannot save an order whose due date has already passed, so it is not part of the decision. |
+| 2026-11-26 | The reasons for each parameter live in `docs/parameters.md` (section 2 says "README section \"Why these parameters\""); the README will link to it. | One source of truth, checked against the code by a test. |
+| 2026-11-26 | Interpretation of the forecast "partial success" row: any outcome that is neither success nor failure, including MAE ≤ 70 % with a balanced-accuracy gain between 0 and 0.10 and a worse Brier score. | The table did not cover that combination; this is the reading implemented in `src/forecast.py::verdict`, written down before the PR was reviewed. |

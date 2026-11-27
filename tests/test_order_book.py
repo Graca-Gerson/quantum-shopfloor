@@ -138,6 +138,25 @@ def test_batch_statistics_cover_every_rule(batch) -> None:
         assert 0 <= s["mean_gap_pct"] <= 100
 
 
+def test_batch_statistics_on_toy_books() -> None:
+    hit = _toy_book(values=[3, 1], blocks=[4, 4], due=[1, 2], risk=[0.9, 0.1])  # every rule picks both
+    miss = _toy_book(values=[6, 5, 4, 3], blocks=[5, 4, 4, 1], due=[1, 2, 3, 4], risk=[0.9, 0.5, 0.4, 0.1])
+    stats = order_book.batch_statistics([hit, miss])
+    # In the second book the optimum is T1+T2 = 9; due-date order picks T0+T3 = 9 (a tie, not a miss);
+    # value per block picks T3+T1 = 8, a gap of 1/9.
+    assert stats["rules"]["earliest_due_date"]["miss_rate"] == pytest.approx(0.0)
+    greedy = stats["rules"]["greedy_value_per_block"]
+    assert greedy["miss_rate"] == pytest.approx(0.5)
+    assert greedy["mean_gap_pct"] == pytest.approx(100 * (1 / 9) / 2)
+    assert greedy["max_gap_pct"] == pytest.approx(100 / 9)
+
+
+def test_sampler_gives_up_instead_of_looping_forever(context) -> None:
+    empty = forecast.Split(**{**context.split.__dict__, "test": context.split.test.iloc[:3]})
+    with pytest.raises(RuntimeError, match="open orders"):
+        order_book.sample_books(order_book.Context(split=empty, model=context.model, residuals=context.residuals), n_books=1)
+
+
 def test_showcase_is_the_first_book_where_the_due_date_rule_misses(batch) -> None:
     index = order_book.showcase_index(batch)
     misses = [order_book.earliest_due_date(b).value < order_book.optimum(b).value - 1e-12 for b in batch]

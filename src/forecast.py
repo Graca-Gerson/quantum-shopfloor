@@ -195,7 +195,12 @@ _EPS = 1e-12  # guards threshold comparisons against floating-point representati
 
 
 def verdict(test_metrics: dict[str, dict[str, float]], chosen_model: str) -> str:
-    """Success / partial_success / failure, exactly as pre-registered."""
+    """Success / partial_success / failure, as pre-registered.
+
+    Failure: MAE above 90 % of the reference, or no balanced-accuracy gain. Success: MAE at most
+    70 % of the reference, a gain of at least 0.10 and a lower Brier score. Anything else is
+    partial success (interpretation logged in the experiment plan's change log).
+    """
     ref = test_metrics[REFERENCE]
     model = test_metrics[chosen_model]
     mae_ratio = model["mae_days"] / ref["mae_days"]

@@ -167,3 +167,12 @@ def test_verdict_thresholds_follow_the_experiment_plan() -> None:
     assert forecast.verdict({"registered_lead_time": ref, "m": metrics(1.4, 0.59, 0.1)}, "m") == "partial_success"
     assert forecast.verdict({"registered_lead_time": ref, "m": metrics(1.81, 0.6, 0.1)}, "m") == "failure"
     assert forecast.verdict({"registered_lead_time": ref, "m": metrics(1.4, 0.5, 0.1)}, "m") == "failure"
+    # Worse Brier score with everything else at success level is only a partial success.
+    assert forecast.verdict({"registered_lead_time": ref, "m": metrics(1.4, 0.6, 0.3)}, "m") == "partial_success"
+
+
+def test_risk_is_certain_when_no_residual_fits_an_order_still_open() -> None:
+    residuals = np.array([-1.0, 0.0, 1.0])
+    # Predicted 10 days, 20 already elapsed and still open: no residual explains it -> certainly late.
+    risk = forecast.delay_risk(np.array([10.0]), np.array([30.0]), residuals, elapsed_days=np.array([20.0]))
+    assert risk[0] == 1.0

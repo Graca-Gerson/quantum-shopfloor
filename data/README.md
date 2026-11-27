@@ -43,4 +43,4 @@ real = max(real, 0.5 · registered)
 
 This is the author's hypothesis for the simulated base, chosen to make the "registered lead time" problem visible: on average the real lead time is about 21 % above the registered one, and about a third of the orders end up late. Because the author also wrote this rule, a model that predicts these data well may just be learning the rule back. Good accuracy here says nothing about real factories.
 
-The reason behind each constant is in the README section "Why these parameters".
+The reason behind each constant is in [docs/parameters.md](../docs/parameters.md) ("Why these parameters"), checked against the code by a test.

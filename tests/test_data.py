@@ -41,7 +41,15 @@ def test_different_seed_changes_data(orders: pd.DataFrame) -> None:
 
 
 def test_canonical_csv_hash_is_pinned(orders: pd.DataFrame) -> None:
-    digest = hashlib.sha256(data.to_canonical_csv(orders).encode("utf-8")).hexdigest()
+    text = data.to_canonical_csv(orders)
+    digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
+    if digest != EXPECTED_SHA256:
+        # Diagnose instead of failing blind: show the first line that differs from the versioned file
+        # (a one-ULP difference in log/sin/gamma across platforms would show up at a rounding boundary).
+        reference = (ROOT / "data" / "orders.csv").read_text(encoding="utf-8").splitlines()
+        for i, (got, want) in enumerate(zip(text.splitlines(), reference)):
+            if got != want:
+                pytest.fail(f"hash changed; first differing line {i}:\n generated: {got}\n versioned: {want}")
     assert digest == EXPECTED_SHA256
 
 
@@ -99,9 +107,12 @@ def test_late_share_is_a_real_problem_but_not_the_norm(orders: pd.DataFrame) -> 
 
 def test_shop_load_effect_is_nonlinear(orders: pd.DataFrame) -> None:
     gap = orders["real_lead_time_days"] - orders["registered_lead_time_days"]
-    low = gap[orders["shop_load_pct"] < 65].mean()
-    mid = gap[orders["shop_load_pct"].between(65, 80)].mean()
-    high = gap[orders["shop_load_pct"] > 85].mean()
+    # Contiguous bands covering the whole range: [40, 70), [70, 85), [85, 100].
+    load = orders["shop_load_pct"]
+    low = gap[load < 70].mean()
+    mid = gap[(load >= 70) & (load < 85)].mean()
+    high = gap[load >= 85].mean()
+    assert (load < 70).sum() + ((load >= 70) & (load < 85)).sum() + (load >= 85).sum() == len(orders)
     assert low < mid < high
     # Convex: the step from mid to high load is larger than from low to mid.
     assert (high - mid) > (mid - low)
