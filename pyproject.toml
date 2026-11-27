@@ -1,7 +1,7 @@
 [project]
 name = "quantum-shopfloor"
 version = "0.1.0"
-description = "AI forecasts lead times; QAOA chooses where to put limited overtime hours. Fictional factory, honest results."
+description = "AI predicts lead times; QAOA is measured, honestly, on where to put limited overtime hours. Fictional factory."
 requires-python = ">=3.12,<3.14"
 license = "MIT"
 
