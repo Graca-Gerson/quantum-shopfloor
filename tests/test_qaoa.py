@@ -14,7 +14,7 @@ TOY_BLOCKS = [2, 1, 3, 1, 4, 2, 2]
 
 @pytest.fixture(scope="module")
 def books() -> list[order_book.Book]:
-    return order_book.sample_books(order_book.build_context(), n_books=2)
+    return order_book.sample_books(order_book.build_context(), n_books=14)
 
 
 @pytest.fixture(scope="module")
@@ -88,6 +88,51 @@ def test_optimization_is_reproducible_and_improves_on_the_starting_energy(toy) -
     assert first.energy == second.energy
     assert first.energy < qaoa.expected_energy(toy, np.zeros(2))  # better than uniform guessing
     assert first.energy == min(first.start_energies)
+
+
+def test_energy_symmetry_that_sets_the_starting_domain(toy) -> None:
+    """E(g, b) = E(-g, -b) and E(g, b + pi) = E(g, b): with g >= 0, one full period of b is needed."""
+    x = np.array([0.3, 0.4])
+    assert qaoa.expected_energy(toy, -x) == pytest.approx(qaoa.expected_energy(toy, x))
+    assert qaoa.expected_energy(toy, x + [0, np.pi]) == pytest.approx(qaoa.expected_energy(toy, x))
+    assert qaoa.BETA_RANGE == (0.0, pytest.approx(np.pi))
+
+
+def test_p1_search_reaches_the_grid_minimum(books) -> None:
+    """The multi-point search must find the best p = 1 angles that a fine grid finds.
+
+    Book 3 of the batch is where the first run stopped at -0.05 against a true minimum of
+    -1.47, because every starting beta lay in the half of the landscape without good minima.
+    """
+    problem = qaoa.prepare(qubo.from_book(books[3]))
+    gammas = np.linspace(0.001, np.pi, 200)
+    betas = np.linspace(0.0, np.pi, 60, endpoint=False)
+    grid = min(qaoa.expected_energy(problem, np.array([g, b])) for g in gammas for b in betas)
+    assert qaoa.optimize(problem, p=1).energy <= grid + 1e-3
+
+
+def test_interp_initialization_follows_zhou_et_al() -> None:
+    # p = 1 -> 2: both new angles equal the old one.
+    np.testing.assert_allclose(qaoa.interp_start(np.array([0.4, 0.2])), [0.4, 0.4, 0.2, 0.2])
+    # p = 2 -> 3: [g1, (g1 + g2)/2, g2] and the same for beta.
+    np.testing.assert_allclose(qaoa.interp_start(np.array([0.2, 0.6, 0.1, 0.3])), [0.2, 0.4, 0.6, 0.1, 0.2, 0.3])
+
+
+def test_best_energy_does_not_increase_with_depth(toy, books) -> None:
+    """p + 1 contains p as a special case, so a working search never gets worse with depth."""
+    # Book 13 is where INTERP plus random starts still ended 0.004 higher at p = 3 than at p = 2.
+    for problem in (toy, qaoa.prepare(qubo.from_book(books[13]))):
+        results = qaoa.optimize_depths(problem)
+        energies = [results[p].energy for p in qaoa.P_VALUES]
+        assert all(later <= earlier + 1e-12 for earlier, later in zip(energies, energies[1:])), energies
+        assert results[2].n_starts == qaoa.N_STARTS + 2  # INTERP, the padded previous angles, the random ones
+
+
+def test_padded_start_reproduces_the_previous_depth_exactly(toy) -> None:
+    previous = np.array([0.3, 2.7])
+    padded = qaoa.padded_start(previous)
+    np.testing.assert_allclose(padded, [0.3, 0.0, 2.7, 0.0])
+    assert qaoa.expected_energy(toy, padded) == pytest.approx(qaoa.expected_energy(toy, previous), abs=1e-12)
 
 
 def test_parameter_vector_layout_is_gammas_then_betas(toy) -> None:

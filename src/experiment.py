@@ -73,10 +73,12 @@ def run_ideal(books: list[order_book.Book]) -> dict:
         problem = qaoa.prepare(qubo.from_book(book))
         base = qaoa.uniform_baseline(problem)
         by_p = {}
+        # Angles are searched on the exact simulator only (pre-registered); the same angles are
+        # reused unchanged by the noisy layer and the hardware run. Each depth also starts from
+        # INTERP of the previous one, so the best energy does not get worse with depth.
+        results = qaoa.optimize_depths(problem)
         for p in qaoa.P_VALUES:
-            # Angles are searched on the exact simulator only (pre-registered); the same angles
-            # are reused unchanged by the noisy layer and the hardware run.
-            opt = qaoa.optimize(problem, p)
+            opt = results[p]
             m = qaoa.metrics(problem, qaoa.simulate(problem, opt.params))
             m["feasible_gain"] = m["p_feasible"] - base["p_feasible"]
             m["rules"] = _rule_comparison(book, m["decision_value"])
@@ -85,6 +87,8 @@ def run_ideal(books: list[order_book.Book]) -> dict:
                 "params": [float(x) for x in opt.params],
                 "expected_energy": opt.energy,
                 "n_evaluations": opt.n_evaluations,
+                "n_starts": opt.n_starts,
+                "winning_start": ("interp", "padded previous")[opt.best_start] if p > 1 and opt.best_start < 2 else "random",
             }
         rows.append(
             {

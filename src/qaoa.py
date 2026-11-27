@@ -37,7 +37,7 @@ P_VALUES = (1, 2, 3)
 N_STARTS = 10
 MAX_ITER = 300
 GAMMA_RANGE = (0.0, float(np.pi))
-BETA_RANGE = (0.0, float(np.pi / 2))
+BETA_RANGE = (0.0, float(np.pi))
 N_IDEAL_BOOKS = 20
 N_NOISY_OTHER_BOOKS = 5
 SHOTS = 4096
@@ -108,6 +108,10 @@ class OptimizationResult:
         Final expected energy of every start, in start order.
     n_evaluations : int
         Total number of energy evaluations over all starts.
+    n_starts : int
+        Number of starting points used (random ones plus any given ones).
+    best_start : int
+        Position of the winning start (given starts come first).
     """
 
     p: int
@@ -115,6 +119,8 @@ class OptimizationResult:
     energy: float
     start_energies: list[float]
     n_evaluations: int
+    n_starts: int = 0
+    best_start: int = 0
 
 
 @dataclass(frozen=True)
@@ -362,7 +368,12 @@ def bind_parameters(circuit: QuantumCircuit, params: np.ndarray) -> QuantumCircu
 
 
 def optimize(
-    problem: Problem, p: int, n_starts: int = N_STARTS, max_iter: int = MAX_ITER, seed: int = SEED
+    problem: Problem,
+    p: int,
+    n_starts: int = N_STARTS,
+    max_iter: int = MAX_ITER,
+    seed: int = SEED,
+    initial_points: list[np.ndarray] | None = None,
 ) -> OptimizationResult:
     """Multi-start COBYLA search of the QAOA angles on the ideal simulator.
 
@@ -377,7 +388,9 @@ def optimize(
     max_iter : int, optional
         COBYLA iteration limit per start (default 300).
     seed : int, optional
-        Seed of the starting points (default 2026).
+        Seed of the random starting points (default 2026).
+    initial_points : list of numpy.ndarray, optional
+        Extra starting points tried before the random ones (for example the INTERP start).
 
     Returns
     -------
@@ -388,23 +401,121 @@ def optimize(
     -----
     The objective is the expected energy, the standard QAOA cost. The start is chosen by that
     energy, never by P(optimum), which would use the known answer (pre-registered).
-    Starting angles are uniform in ``GAMMA_RANGE`` and ``BETA_RANGE``: with ``H_C``
-    normalized, ``gamma`` in ``[0, pi]`` covers the useful phase range, and ``beta`` has period
-    ``pi`` for the mixer, so ``[0, pi/2]`` covers it up to symmetry.
+
+    Starting domain. The energy satisfies ``E(gamma, beta) = E(-gamma, -beta)`` (the cost is a
+    real diagonal and the initial state is real) and ``E(gamma, beta + pi) = E(gamma, beta)``
+    (``exp(-i pi X)`` is a global phase). With ``gamma >= 0`` the starting ``beta`` must
+    therefore cover a whole period, ``[0, pi)``; half a period misses the minima, which for this
+    sign convention lie at ``beta`` in ``(pi/2, pi)``. With ``H_C`` normalized to a unit largest
+    coefficient, ``gamma`` in ``[0, pi]`` contains every minimum found on a fine grid.
+
+    Each start keeps the better of its starting point and COBYLA's final point, so a search
+    started from a known point is never worse than that point.
     """
     rng = np.random.default_rng(seed)
-    best: tuple[float, np.ndarray] | None = None
+    given = [np.asarray(x, dtype=float) for x in (initial_points or [])]
+    randoms = [
+        np.concatenate([rng.uniform(*GAMMA_RANGE, size=p), rng.uniform(*BETA_RANGE, size=p)]) for _ in range(n_starts)
+    ]
+    best: tuple[float, np.ndarray, int] | None = None
     finals: list[float] = []
     evaluations = 0
-    for _ in range(n_starts):
-        x0 = np.concatenate([rng.uniform(*GAMMA_RANGE, size=p), rng.uniform(*BETA_RANGE, size=p)])
+    for position, x0 in enumerate(given + randoms):
         res = minimize(lambda x: expected_energy(problem, x), x0, method="COBYLA", options={"maxiter": max_iter})
         evaluations += int(res.nfev)
-        energy = expected_energy(problem, res.x)
+        candidates = [(expected_energy(problem, res.x), np.asarray(res.x, dtype=float)), (expected_energy(problem, x0), x0)]
+        energy, params = min(candidates, key=lambda c: c[0])
         finals.append(energy)
         if best is None or energy < best[0]:
-            best = (energy, np.asarray(res.x, dtype=float))
-    return OptimizationResult(p=p, params=best[1], energy=best[0], start_energies=finals, n_evaluations=evaluations)
+            best = (energy, params, position)
+    return OptimizationResult(
+        p=p,
+        params=best[1],
+        energy=best[0],
+        start_energies=finals,
+        n_evaluations=evaluations,
+        n_starts=len(given) + len(randoms),
+        best_start=best[2],
+    )
+
+
+def interp_start(params: np.ndarray) -> np.ndarray:
+    """INTERP starting point for depth ``p + 1`` from optimal angles at depth ``p``.
+
+    Linear interpolation of the angle schedule (Zhou et al., Phys. Rev. X 10, 021067, 2020)::
+
+        gamma'_i = ((i - 1) / p) gamma_{i-1} + ((p - i + 1) / p) gamma_i,   i = 1 .. p + 1
+
+    with ``gamma_0 = gamma_{p+1} = 0``, and the same for ``beta``.
+
+    Parameters
+    ----------
+    params : numpy.ndarray
+        ``[gamma_1 .. gamma_p, beta_1 .. beta_p]`` at depth ``p``.
+
+    Returns
+    -------
+    numpy.ndarray
+        ``[gamma'_1 .. gamma'_{p+1}, beta'_1 .. beta'_{p+1}]``.
+    """
+
+    def extend(angles: np.ndarray) -> np.ndarray:
+        p = len(angles)
+        padded = np.concatenate([[0.0], angles, [0.0]])  # gamma_0 = gamma_{p+1} = 0
+        i = np.arange(1, p + 2)
+        return (i - 1) / p * padded[i - 1] + (p - i + 1) / p * padded[i]
+
+    gammas, betas = _split(params)
+    return np.concatenate([extend(gammas), extend(betas)])
+
+
+def padded_start(params: np.ndarray) -> np.ndarray:
+    """Angles of depth ``p`` extended to ``p + 1`` with a last layer of zero angles.
+
+    A layer with ``gamma = beta = 0`` is the identity, so this point has exactly the energy of
+    the depth-``p`` solution. Started from it, the search at ``p + 1`` can only match or improve
+    depth ``p``.
+
+    Parameters
+    ----------
+    params : numpy.ndarray
+        ``[gamma_1 .. gamma_p, beta_1 .. beta_p]``.
+
+    Returns
+    -------
+    numpy.ndarray
+        ``[gamma_1 .. gamma_p, 0, beta_1 .. beta_p, 0]``.
+    """
+    gammas, betas = _split(params)
+    return np.concatenate([gammas, [0.0], betas, [0.0]])
+
+
+def optimize_depths(problem: Problem, p_values: tuple[int, ...] = P_VALUES, seed: int = SEED) -> dict[int, OptimizationResult]:
+    """Optimize every depth, also starting from INTERP and from the padded previous angles.
+
+    Parameters
+    ----------
+    problem : Problem
+        The book's normalized Hamiltonian.
+    p_values : tuple of int, optional
+        Consecutive depths, in increasing order (default ``(1, 2, 3)``).
+    seed : int, optional
+        Seed of the random starting points (default 2026).
+
+    Returns
+    -------
+    dict of int to OptimizationResult
+        Best result per depth. Depth ``p + 1`` contains depth ``p`` as a special case. The
+        padded start (exactly the previous energy) together with the rule that each start keeps
+        its better point guarantees the best energy never increases with depth; INTERP (Zhou et
+        al., 2020) and the random starts look for something better. A test checks it.
+    """
+    results: dict[int, OptimizationResult] = {}
+    previous: OptimizationResult | None = None
+    for p in p_values:
+        extra = [interp_start(previous.params), padded_start(previous.params)] if previous is not None else None
+        previous = results[p] = optimize(problem, p, seed=seed, initial_points=extra)
+    return results
 
 
 # --- Metrics ---------------------------------------------------------------------------------
