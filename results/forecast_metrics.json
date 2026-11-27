@@ -1,0 +1,33 @@
+{
+  "balanced_accuracy_gain_vs_registered": 0.2702145214521452,
+  "chosen_model": "gradient_boosting",
+  "mae_ratio_vs_registered": 0.6235506276240715,
+  "test_metrics": {
+    "gradient_boosting": {
+      "balanced_accuracy_late": 0.7702145214521452,
+      "brier_risk": 0.11606664990723545,
+      "mae_days": 1.0134952433080826,
+      "mape_pct": 9.786434238005484,
+      "recall_late": 0.6237623762376238
+    },
+    "linear_regression": {
+      "balanced_accuracy_late": 0.7600660066006601,
+      "brier_risk": 0.1280598096036263,
+      "mae_days": 1.0019900145030665,
+      "mape_pct": 9.908646897069431,
+      "recall_late": 0.6534653465346535
+    },
+    "registered_lead_time": {
+      "balanced_accuracy_late": 0.5,
+      "brier_risk": 0.20299386853532753,
+      "mae_days": 1.625361596009975,
+      "mape_pct": 14.907978657032741,
+      "recall_late": 0.0
+    }
+  },
+  "validation_mae": {
+    "gradient_boosting": 1.0286722615589416,
+    "linear_regression": 1.15985274143115
+  },
+  "verdict": "success"
+}

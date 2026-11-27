@@ -1,0 +1,123 @@
+# Experiment plan (pre-registered)
+
+**Written on 2026-11-26, before any forecasting model was trained and before any QAOA circuit was run.**
+This file is committed on its own, ahead of the code that produces results. The README and the video script adapt to the outcome; the outcome does not adapt to them. Any change after this commit is recorded in the [change log](#change-log) at the end, with the date and the reason, and the original text stays visible.
+
+The factory ("Example Factory") and every number in the data are fictional.
+
+## 1. Questions
+
+1. **Forecast (AI):** at the moment an order is released, can a model predict its real lead time better than the lead time registered in the product master data?
+2. **Decision (quantum):** given today's book of 7 open orders and a limited number of overtime blocks, does QAOA concentrate its samples on the best allocation, first on an ideal simulator and then on a noisy simulator of an IBM Heron processor? How does that compare with the exact optimum and with simple planning rules?
+
+A third layer, the real IBM hardware run, belongs to a later session. Its criteria are fixed here as well, so that the hardware result is judged by the same rules.
+
+## 2. Fixed design choices
+
+These are set before any result is seen. The exact constants live in the code, and their reasons are written in the README section "Why these parameters". A test checks that the two stay in sync.
+
+| Item | Pre-registered choice |
+|---|---|
+| Random seed | 2026, for data, splits, books, optimizer starts and samplers |
+| Order history | about 2,000 synthetic orders |
+| Temporal split | train = first 60 % by release date, validation = next 20 %, test = last 20 % |
+| Forecast reference | the registered lead time (fixed per product family) |
+| Models | ordinary least squares on one-hot and numeric features; scikit-learn `HistGradientBoostingRegressor` with default hyperparameters and `random_state=2026`. No hyperparameter search. |
+| Model used downstream | the one with the lower MAE on the **validation** split (the test split is never used to choose) |
+| Features | only information known at release: family, quantity, number of operations, shop load at release (%), supplier's historical delay, customer tier, registered lead time, release calendar features. A test fails if any post-release field enters. |
+| Delay risk | P(release + real lead time > due date), estimated from the empirical distribution of validation residuals. For an order still open on the plan date, the risk is conditioned on the order not being finished yet. |
+| Plan date | release date of the last order in the book; all 7 orders must still be open on that date (test) |
+| Overtime unit | blocks of 2 hours; capacity 8 blocks (16 h) |
+| Effect of overtime | an order that receives its required blocks has its lead time reduced by a fixed number of days per block (constant and reason in "Why these parameters") |
+| Order value | (risk without overtime − risk with overtime) × cost of delay for the customer tier |
+| Book size | 7 orders taken from the test period |
+| QUBO | maximize value subject to Σ blocks·x ≤ capacity; 4 slack bits with bounded binary encoding (1, 2, 4, 1), so 7 + 4 = 11 qubits; penalty λ = 1.1 × Σ values (strict separation: the smallest integer violation is one block) |
+| Batch of books | 200 random books for the classical comparison; the first 20 of them (seed order) for ideal QAOA |
+| QAOA | depth p ∈ {1, 2, 3}; COBYLA with 10 random starting points, seed 2026, at most 300 iterations per start; parameters optimized on the ideal simulator only |
+| Choice of p | the smallest p whose median ideal P(optimum) over the 20 books is at least 90 % of the best median; ties go to fewer two-qubit gates after transpilation |
+| Noisy simulator | the Heron fake backend (among FakeKingston, FakeFez, FakeMarrakesh) with the lowest median CZ error over all couplers; ties within 5 % are broken by the lowest median readout error; values read from the fake backend's own calibration snapshot |
+| Transpilation | `optimization_level=3`, seed 2026; layout, depth and two-qubit gate count are recorded |
+| Shots | ideal layer: exact probabilities from the statevector (no sampling noise); noisy and hardware layers: 4,096 shots per circuit (standard error ≤ 0.8 percentage points for any probability) |
+| Noisy books | the showcase book plus the first 5 books of the QAOA sub-batch |
+
+## 3. Metrics
+
+### Forecast (test split only)
+
+- MAE in days and mean absolute percentage error, for each model and for the registered lead time.
+- Late / not late classification (late = predicted completion after the due date): balanced accuracy and recall of the late class, for each model and for the registered lead time.
+- Brier score of the delay risk against what actually happened, compared with the same risk method built on the registered lead time.
+
+### Decision (each book)
+
+- Exact optimum by brute force over the 128 allocations.
+- Value achieved by each planning rule: earliest due date first, highest risk first, and greedy by value per block. Each rule fills blocks in its order and skips an order that no longer fits.
+- Gap of each rule to the optimum, and the share of books in which each rule misses it.
+- For QAOA, by layer:
+  - P(optimum): total probability of the bitstrings whose 7 decision bits equal the optimum (any slack);
+  - P(feasible): total probability of decision bits that respect the capacity;
+  - approximation ratio of the best feasible sample;
+  - the QAOA decision, defined as the most probable feasible allocation, and its value compared with the optimum and with each rule.
+- The uniform random baseline: P(optimum) = 1/128 ≈ 0.78 % and P(feasible) = the feasible share of the 128 allocations.
+- Circuit cost after transpilation: depth, number of two-qubit gates and layout.
+
+**Stated up front:** at 11 qubits, brute force solves a book in milliseconds, and even uniform random sampling with 4,096 shots almost surely contains the optimum (1 − (127/128)^4096 ≈ 1). The best-sample approximation ratio is therefore expected to be 1.0 for every method and is **not** treated as evidence. The meaningful QAOA metric is how much probability it concentrates on the optimum and on feasible allocations, compared with uniform sampling.
+
+## 4. Success criteria
+
+### Forecast
+
+| Outcome | Condition (test split) |
+|---|---|
+| Success | chosen model's MAE ≤ 70 % of the registered lead time's MAE, **and** balanced accuracy of the late class at least 0.10 above the registered lead time, **and** lower Brier score |
+| Partial success | MAE between 70 % and 90 % of the reference, or only one of the other two conditions met |
+| Failure | MAE above 90 % of the reference, or classification no better than the reference |
+
+Because the author wrote the rule that generates the real lead times, a model that "succeeds" may simply be learning that rule back. Success will be reported as "the model recovers the structure of the simulated data", never as evidence about real factories.
+
+### QAOA, ideal simulator (20 books, chosen p)
+
+| Outcome | Condition |
+|---|---|
+| Success | median P(optimum) ≥ 5 × uniform (≥ 3.9 %), **and** median P(feasible) above the uniform feasible share, **and** the QAOA decision equals the optimum in at least 10 of 20 books |
+| Partial success | median P(optimum) above uniform, but at least one of the other conditions not met |
+| Failure | median P(optimum) at or below uniform |
+
+### QAOA, noisy simulator (showcase + 5 books, same parameters as the ideal layer)
+
+| Outcome | Condition |
+|---|---|
+| Success | median P(optimum) ≥ 2 × uniform, **and** at least 50 % of the ideal P(optimum) for the same books |
+| Partial success | median P(optimum) above uniform, without meeting the rest |
+| Failure | median P(optimum) at or below uniform: noise has erased the signal |
+
+### Real hardware (later session; same metrics and thresholds as the noisy layer)
+
+Judged by the noisy-layer table, reported with and without error mitigation when the quota allows.
+
+### Planning rules
+
+There is no success threshold. The batch statistics (miss rate and gap of each rule) are reported as they come out.
+
+## 5. Showcase book (chosen before any QAOA run)
+
+The book shown in the demo and the video is **the first book of the 200-book batch, in seed order, in which the earliest-due-date rule does not reach the optimum.** The README states this criterion next to the batch statistics, so the reader can see how often the rule misses and that the showcase was not picked for a good QAOA result. If the rule never misses in the 200 books, the README says so and the showcase becomes the first book of the batch.
+
+## 6. What will be reported in each scenario
+
+- **Forecast success:** the error reduction against the registered lead time, plus the caveat in section 4.
+- **Forecast partial success or failure:** the numbers as they are, and the likely reason (for example, noise dominating the simulated effects). The rest of the pipeline still runs, using the chosen model's risks.
+- **QAOA success (ideal):** "on 11 qubits and p = …, QAOA concentrated X % of its probability on the optimum, against 0.78 % for random guessing", always next to the fact that brute force solves the same problem instantly.
+- **QAOA partial success or failure (ideal):** the measured concentration, and the known reasons (a shallow circuit, and a penalty term that flattens the energy landscape). The QAOA output is not presented as a decision anyone should follow.
+- **Noisy layer:** how much of the ideal concentration survives, with the transpiled depth and two-qubit gate count as the explanation.
+- **Every scenario:** no claim of quantum advantage. The message is that forecasting is already classical AI territory, and that combinatorial decisions at scale are where quantum computing may matter in the future. This is the author's opinion, labeled as such.
+
+## 7. Change log
+
+| Date | Change | Reason |
+|---|---|---|
+| 2026-11-26 | Initial version | — |
+| 2026-11-26 | Training uses only orders already finished before the validation window starts (1,152 of the 1,200 released in the first 60 %); validation residuals use only orders finished before the test window (356 of 399). | Decided while writing the split, before any model was trained: an order still open has no known lead time at that moment, so using it would leak future labels. The censoring effect was checked afterwards and is negligible (validation residual mean 0.042 labelled vs 0.049 all). |
+| 2026-11-26 | Books contain only orders that are still open **and not yet past their due date** on the plan date. | Decided while writing the book sampler, before the batch was generated: overtime cannot save an order whose due date has already passed, so it is not part of the decision. |
+| 2026-11-26 | The reasons for each parameter live in `docs/parameters.md` (section 2 says "README section \"Why these parameters\""); the README will link to it. | One source of truth, checked against the code by a test. |
+| 2026-11-26 | Interpretation of the forecast "partial success" row: any outcome that is neither success nor failure, including MAE ≤ 70 % with a balanced-accuracy gain between 0 and 0.10 and a worse Brier score. | The table did not cover that combination; this is the reading implemented in `src/forecast.py::verdict`, written down before the PR was reviewed. |

@@ -1,0 +1,79 @@
+{
+  "capacity_blocks": 8,
+  "n_books": 200,
+  "rules": {
+    "earliest_due_date": {
+      "max_gap_pct": 96.41235240690283,
+      "mean_gap_pct": 29.498747403321868,
+      "miss_rate": 0.855
+    },
+    "greedy_value_per_block": {
+      "max_gap_pct": 15.047400599432777,
+      "mean_gap_pct": 0.5622823933615236,
+      "miss_rate": 0.115
+    },
+    "highest_risk": {
+      "max_gap_pct": 83.28468144554594,
+      "mean_gap_pct": 6.068716178614611,
+      "miss_rate": 0.395
+    }
+  },
+  "showcase": {
+    "criterion": "first book in seed order where earliest_due_date misses the optimum",
+    "index": 1,
+    "optimum_selection": [
+      1,
+      0,
+      0,
+      1,
+      1,
+      0,
+      1
+    ],
+    "optimum_value": 4.931401537551745,
+    "order_ids": [
+      "OP-01841",
+      "OP-01847",
+      "OP-01869",
+      "OP-01874",
+      "OP-01876",
+      "OP-01881",
+      "OP-01882"
+    ],
+    "plan_day": 628,
+    "rule_selections": {
+      "earliest_due_date": [
+        1,
+        1,
+        1,
+        0,
+        1,
+        0,
+        0
+      ],
+      "greedy_value_per_block": [
+        1,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1
+      ],
+      "highest_risk": [
+        1,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1
+      ]
+    },
+    "rule_values": {
+      "earliest_due_date": 3.8647019799873683,
+      "greedy_value_per_block": 4.931401537551745,
+      "highest_risk": 4.931401537551745
+    }
+  }
+}
