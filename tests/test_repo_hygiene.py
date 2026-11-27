@@ -56,7 +56,10 @@ def test_env_example_has_names_only() -> None:
     assert with_values == [], "the .env.example must not carry any value"
 
 
-@pytest.mark.parametrize("pattern", [r"/Users/[A-Za-z0-9._-]+", r"/home/[A-Za-z0-9._-]+/", r"[A-Za-z]:\\Users\\"])
+@pytest.mark.parametrize(
+    "pattern",
+    [r"/Users/[A-Za-z0-9._-]+", r"/home/[A-Za-z0-9._-]+/", r"[A-Za-z]:\\Users\\", r"/var/folders/", r"/private/var/"],
+)
 def test_no_absolute_local_paths(pattern: str) -> None:
     regex = re.compile(pattern)
     offenders = []
