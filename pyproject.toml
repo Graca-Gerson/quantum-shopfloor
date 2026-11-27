@@ -1,0 +1,11 @@
+[project]
+name = "quantum-shopfloor"
+version = "0.1.0"
+description = "AI forecasts lead times; QAOA chooses where to put limited overtime hours. Fictional factory, honest results."
+requires-python = ">=3.12,<3.14"
+license = "MIT"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"
