@@ -78,7 +78,7 @@ Orders enter a book only if they are still open and not yet past their due date 
 | `qaoa.P_VALUES` | `(1, 2, 3)` | Pre-registered depths: deep enough to see whether more layers help, shallow enough that the transpiled circuit has a chance on today's hardware. |
 | `qaoa.N_STARTS` | `10` | Pre-registered: ten random starts per depth reduce the chance of reporting a poor local minimum. Depths above 1 add two more starts (INTERP and the padded previous angles). |
 | `qaoa.MAX_ITER` | `300` | Pre-registered COBYLA limit per start; with at most 6 angles the search settles well within it. |
-| `qaoa.GAMMA_RANGE` | `(0.0, 3.141592653589793)` | With the Hamiltonian divided by its largest coefficient, every minimum found on a fine grid lies at γ ≈ 0.36 to 0.45, inside this range. Negative γ is covered by the symmetry E(γ, β) = E(−γ, −β). |
+| `qaoa.GAMMA_RANGE` | `(0.0, 3.141592653589793)` | With the Hamiltonian divided by its largest coefficient, the official p = 1 angles of the 20 books have |γ| between 0.35 and 0.50, well inside this range. Negative γ is covered by the symmetry E(γ, β) = E(−γ, −β). |
 | `qaoa.BETA_RANGE` | `(0.0, 3.141592653589793)` | One full period of the mixer: E(γ, β + π) = E(γ, β). Half a period, the first choice, missed every good minimum (they lie at β in (π/2, π)); a monotonicity test found it. See the plan's change log. |
 | `qaoa.N_IDEAL_BOOKS` | `20` | Pre-registered sub-batch: the first 20 books of the batch, enough for a median that one odd book cannot move much. |
 | `qaoa.N_NOISY_OTHER_BOOKS` | `5` | Pre-registered: the showcase plus five other books for the noisy layer (and the hardware), so six circuits. |
@@ -101,7 +101,7 @@ Orders enter a book only if they are still open and not yet past their due date 
 | `run_ibm.SIMULATED_BACKEND` | `'FakeKingston'` | The fake backend chosen by the pre-registered rule, used for the local rehearsal. |
 | `run_ibm.CHANNEL` | `'ibm_quantum_platform'` | The current IBM Quantum channel name in qiskit-ibm-runtime 0.52.1. |
 | `run_ibm.SHOTS` | `4096` | Same shots as the noisy layer, so the hardware is judged on the same footing. |
-| `run_ibm.QUOTA_SECONDS` | `600.0` | Open Plan: 10 minutes of quantum time every 28 days; the estimate is compared with it before asking for confirmation. |
+| `run_ibm.QUOTA_SECONDS` | `600.0` | Open Plan: 10 minutes of quantum time every 28 days. The script stops before submitting if the estimate exceeds it, unless forced explicitly. |
 | `run_ibm.PUB_OVERHEAD_SECONDS` | `2.0` | Allowance per circuit for loading and compiling on the device, on top of the shots. |
 | `run_ibm.JOB_OVERHEAD_SECONDS` | `10.0` | Allowance per job for setup. |
 | `run_ibm.SAFETY_FACTOR` | `2.0` | The estimate is our own model, not IBM's meter, so it is doubled. |

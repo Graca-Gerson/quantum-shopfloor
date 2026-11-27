@@ -187,3 +187,11 @@ def test_saved_batch_results_match_the_pipeline(batch) -> None:
     for name, s in fresh["rules"].items():
         for key, value in s.items():
             assert saved["rules"][name][key] == pytest.approx(value, rel=REL_TOL, abs=ABS_TOL), (name, key)
+
+
+def test_a_shorter_batch_is_a_prefix_of_the_full_batch(context, batch) -> None:
+    """The QAOA sub-batch, the notebooks and the hardware script rely on this to pair saved angles."""
+    first = order_book.sample_books(context, n_books=20)
+    for short, full in zip(first, batch[:20], strict=True):
+        assert short.plan_day == full.plan_day
+        pd.testing.assert_frame_equal(short.orders, full.orders)

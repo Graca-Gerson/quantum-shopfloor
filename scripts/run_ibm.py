@@ -227,10 +227,44 @@ def _now() -> str:
     return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def circuit_info(circuits: list[dict]) -> list[dict]:
+    """Cost of each submitted circuit, recorded at submission time.
+
+    Parameters
+    ----------
+    circuits : list of dict
+        Output of :func:`build_circuits`.
+
+    Returns
+    -------
+    list of dict
+        ``index``, ``depth``, ``two_qubit_gates`` and ``initial_layout`` of each transpiled
+        circuit, so a later retrieval reports exactly what ran (a new transpilation on a newer
+        calibration could choose other qubits).
+    """
+    return [
+        {
+            "index": c["index"],
+            "depth": int(c["circuit"].depth()),
+            "two_qubit_gates": int(sum(1 for inst in c["circuit"].data if inst.operation.num_qubits == 2)),
+            "initial_layout": [int(q) for q in c["circuit"].layout.initial_index_layout(filter_ancillas=True)],
+        }
+        for c in circuits
+    ]
+
+
 def save_job_record(
-    path: Path, mode: str, backend: str, shots: int, jobs: dict[str, str], book_indices: list[int]
+    path: Path,
+    mode: str,
+    backend: str,
+    shots: int,
+    jobs: dict[str, str],
+    book_indices: list[int],
+    circuits: list[dict] | None = None,
+    backend_candidates: dict | None = None,
+    estimate: float | None = None,
 ) -> None:
-    """Write the job IDs right after submission, so results can be fetched later by ID.
+    """Write the job IDs, called again after each submission so no ID is ever lost.
 
     Parameters
     ----------
@@ -243,9 +277,15 @@ def save_job_record(
     shots : int
         Shots per circuit.
     jobs : dict of str to str
-        Job ID for each mitigation setting.
+        Job ID of each mitigation setting submitted so far.
     book_indices : list of int
         Books in circuit order.
+    circuits : list of dict, optional
+        Output of :func:`circuit_info` (cost of what was submitted).
+    backend_candidates : dict, optional
+        Calibration summaries used to choose the backend, at submission time.
+    estimate : float, optional
+        Estimated quantum seconds printed before submission.
     """
     record = {
         "mode": mode,
@@ -255,39 +295,79 @@ def save_job_record(
         "jobs": jobs,
         "book_indices": book_indices,
         "p": 1,
+        "circuits": circuits or [],
+        "backend_candidates": backend_candidates or {},
+        "estimated_quantum_seconds": None if estimate is None else round(estimate, 1),
     }
     Path(path).write_text(json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
 
 
+def ensure_no_previous_jobs(path: Path, overwrite: bool) -> None:
+    """Refuse to start a new submission over the record of an earlier one.
+
+    Parameters
+    ----------
+    path : pathlib.Path
+        The job record.
+    overwrite : bool
+        Explicit permission to replace it (``--overwrite-jobs``).
+
+    Raises
+    ------
+    SystemExit
+        If the record exists and ``overwrite`` is False: its job IDs would be lost.
+    """
+    if Path(path).exists() and not overwrite:
+        raise SystemExit(f"{Path(path).name} already exists: retrieve those jobs (--retrieve) or pass --overwrite-jobs")
+
+
+def check_quota(estimate: float, force: bool) -> None:
+    """Stop before submission if the estimate exceeds the Open Plan quota.
+
+    Parameters
+    ----------
+    estimate : float
+        Estimated quantum seconds.
+    force : bool
+        Submit anyway (``--force-over-quota``).
+
+    Raises
+    ------
+    SystemExit
+        If ``estimate`` is above ``QUOTA_SECONDS`` and ``force`` is False.
+    """
+    if estimate > QUOTA_SECONDS and not force:
+        raise SystemExit(f"estimate {estimate:.0f} s exceeds the {QUOTA_SECONDS:.0f} s quota; nothing submitted")
+
+
 def _report(
-    mode: str, backend_name: str, shots: int, circuits: list[dict], results: dict, summaries: dict, estimate: float
+    mode: str,
+    backend_name: str,
+    shots: int,
+    problems: list[tuple[int, qaoa.Problem]],
+    info: list[dict],
+    results: dict,
+    summaries: dict,
+    estimate: float,
 ) -> dict:
     """Assemble the saved report: counts, pre-registered metrics and the noisy-table verdict."""
     ideal = json.loads(IDEAL_PATH.read_text(encoding="utf-8"))
     runs = []
     for setting, (job_id, pub_results) in results.items():
         books = []
-        for item, pub in zip(circuits, pub_results, strict=True):
+        for (index, problem), cost, pub in zip(problems, info, pub_results, strict=True):
             counts = pub.data.meas.get_counts()
-            problem = item["problem"]
-            m = qaoa.metrics(problem, qaoa.counts_to_probabilities(counts, problem.n_qubits), shots=shots)
-            ideal_p = ideal["books"][item["index"]]["by_p"]["1"]["p_optimum"]
+            # Measured shots: the best sample is the best feasible allocation actually observed.
+            m = qaoa.metrics(problem, qaoa.counts_to_probabilities(counts, problem.n_qubits), resample=False)
+            ideal_p = ideal["books"][index]["by_p"]["1"]["p_optimum"]
             books.append(
                 {
-                    "index": item["index"],
+                    "index": index,
                     "counts": dict(sorted(counts.items())),
                     **m,
                     "ideal_p_optimum": ideal_p,
                     "fraction_of_ideal": m["p_optimum"] / ideal_p if ideal_p > 0 else 0.0,
-                    "circuit": {
-                        "depth": int(item["circuit"].depth()),
-                        "two_qubit_gates": int(
-                            sum(1 for inst in item["circuit"].data if inst.operation.num_qubits == 2)
-                        ),
-                        "initial_layout": [
-                            int(q) for q in item["circuit"].layout.initial_index_layout(filter_ancillas=True)
-                        ],
-                    },
+                    "circuit": {k: cost[k] for k in ("depth", "two_qubit_gates", "initial_layout")},
                 }
             )
         runs.append(
@@ -346,6 +426,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--max-books", type=int, default=None, help="use only the first books (rehearsal)")
     parser.add_argument("--yes", action="store_true", help="skip the confirmation prompt")
     parser.add_argument("--output", type=Path, default=None)
+    parser.add_argument("--overwrite-jobs", action="store_true", help="replace an earlier job record")
+    parser.add_argument("--force-over-quota", action="store_true", help="submit even if the estimate exceeds the quota")
     args = parser.parse_args(argv)
 
     plan = load_plan()
@@ -366,36 +448,62 @@ def main(argv: list[str] | None = None) -> int:
         f"{mode} on {backend.name}: {len(circuits)} circuits x {len(MITIGATION_SETTINGS)} settings x {args.shots} shots"
     )
     print(f"estimated quantum time (our conservative model): {estimate:.0f} s of a {QUOTA_SECONDS:.0f} s quota")
-    if mode == "hardware" and not args.yes and input("submit? type yes to continue: ").strip().lower() != "yes":
-        print("not submitted")
-        return 1
+    info = circuit_info(circuits)
+    if mode == "hardware":
+        check_quota(estimate, args.force_over_quota)
+        ensure_no_previous_jobs(JOBS_PATH, args.overwrite_jobs)
+        if not args.yes and input("submit? type yes to continue: ").strip().lower() != "yes":
+            print("not submitted")
+            return 1
 
-    jobs = {}
+    jobs, job_ids = {}, {}
     for setting in MITIGATION_SETTINGS:
         jobs[setting] = _sampler(backend, setting, args.shots, mode == "simulate").run([c["circuit"] for c in circuits])
-    job_ids = {setting: job.job_id() for setting, job in jobs.items()}
-    if mode == "hardware":
-        save_job_record(JOBS_PATH, mode, backend.name, args.shots, job_ids, [c["index"] for c in circuits])
-        print(f"job IDs saved to {JOBS_PATH.relative_to(ROOT)}: {job_ids}")
+        job_ids[setting] = jobs[setting].job_id()
+        if mode == "hardware":  # saved after every submission: a later failure cannot lose this ID
+            save_job_record(
+                JOBS_PATH,
+                mode,
+                backend.name,
+                args.shots,
+                job_ids,
+                [c["index"] for c in circuits],
+                info,
+                summaries,
+                estimate,
+            )
+            print(f"job ID saved to {JOBS_PATH.relative_to(ROOT)}: {setting} = {job_ids[setting]}")
     results = {setting: (job_ids[setting], list(job.result())) for setting, job in jobs.items()}
-    report = _report(mode, backend.name, args.shots, circuits, results, summaries, estimate)
+    problems = [(c["index"], c["problem"]) for c in circuits]
+    report = _report(mode, backend.name, args.shots, problems, info, results, summaries, estimate)
     Path(output).write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
     print(f"verdict (noisy-layer table, without mitigation): {report['verdict']}")
     return 0
 
 
 def _retrieve(service, output: Path) -> int:
-    """Rebuild the hardware report from the saved job IDs."""
+    """Rebuild the hardware report from the saved job IDs, without transpiling again.
+
+    The circuit cost and the calibration summaries come from the record written at submission,
+    so the report describes exactly what ran.
+    """
     record = json.loads(JOBS_PATH.read_text(encoding="utf-8"))
-    backend = service.backend(record["backend"])
     plan = load_plan()
-    circuits = build_circuits(plan, backend)
-    if [c["index"] for c in circuits] != record["book_indices"]:
+    if plan["book_indices"][: len(record["book_indices"])] != record["book_indices"]:
         raise SystemExit("saved book order does not match the plan")
+    books = order_book.sample_books(order_book.build_context(), n_books=qaoa.N_IDEAL_BOOKS)
+    problems = [(i, qaoa.prepare(qubo.from_book(books[i]))) for i in record["book_indices"]]
     results = {setting: (job_id, list(service.job(job_id).result())) for setting, job_id in record["jobs"].items()}
-    summaries = {record["backend"]: qaoa.calibration_summary(backend)}
-    estimate = estimate_quantum_seconds(circuits, backend, record["shots"], len(record["jobs"]))
-    report = _report("hardware", record["backend"], record["shots"], circuits, results, summaries, estimate)
+    report = _report(
+        "hardware",
+        record["backend"],
+        record["shots"],
+        problems,
+        record["circuits"],
+        results,
+        record["backend_candidates"],
+        record["estimated_quantum_seconds"] or 0.0,
+    )
     Path(output).write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
     print(f"verdict (noisy-layer table, without mitigation): {report['verdict']}")
     return 0

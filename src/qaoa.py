@@ -30,7 +30,7 @@ from qiskit.circuit import ParameterVector
 from qiskit.quantum_info import SparsePauliOp
 from scipy.optimize import minimize
 
-from src import data, qubo
+from src import data, order_book, qubo
 
 SEED = data.SEED
 P_VALUES = (1, 2, 3)
@@ -50,6 +50,8 @@ FAKE_BACKENDS = ("FakeKingston", "FakeFez", "FakeMarrakesh")
 FAKE_TIE_TOLERANCE = 0.05
 OPTIMIZATION_LEVEL = 3
 CVAR_ALPHA = 0.1
+# Random guessing over the decisions: one optimum among 2^7 = 128 allocations (slack summed out).
+UNIFORM_P_OPTIMUM = 1.0 / 2**order_book.N_ORDERS_IN_BOOK
 
 
 @dataclass(frozen=True)
@@ -104,9 +106,11 @@ class OptimizationResult:
     params : numpy.ndarray
         ``[gamma_1 .. gamma_p, beta_1 .. beta_p]`` of the best start, in radians.
     energy : float
-        Expected normalized energy at ``params`` (lower is better).
+        Objective at ``params`` (lower is better): the expected normalized energy, or the CVaR
+        when the search used ``cvar_alpha``.
     start_energies : list of float
-        Final expected energy of every start, in start order.
+        Objective kept by every start (the better of its starting and final point), in start
+        order.
     n_evaluations : int
         Total number of energy evaluations over all starts.
     n_starts : int
@@ -438,7 +442,7 @@ def optimize(
     Returns
     -------
     OptimizationResult
-        The start with the lowest final expected energy.
+        The start with the lowest objective (expected energy, or CVaR with ``cvar_alpha``).
 
     Notes
     -----
@@ -592,7 +596,9 @@ def decision_marginals(problem: Problem, probabilities: np.ndarray) -> np.ndarra
     return np.asarray(probabilities).reshape(-1, 2**n).sum(axis=0)
 
 
-def metrics(problem: Problem, probabilities: np.ndarray, seed: int = SEED, shots: int = SHOTS) -> dict:
+def metrics(
+    problem: Problem, probabilities: np.ndarray, seed: int = SEED, shots: int = SHOTS, resample: bool = True
+) -> dict:
     """Pre-registered QAOA metrics of one distribution.
 
     Parameters
@@ -605,6 +611,10 @@ def metrics(problem: Problem, probabilities: np.ndarray, seed: int = SEED, shots
         Seed of the sample used for the best-sample ratio.
     shots : int, optional
         Size of that sample (default 4096).
+    resample : bool, optional
+        True for exact probabilities (ideal layer): the best sample comes from ``shots`` draws.
+        False for measured frequencies (noisy layer, hardware): the best sample is the best
+        feasible allocation actually observed.
 
     Returns
     -------
@@ -617,9 +627,12 @@ def metrics(problem: Problem, probabilities: np.ndarray, seed: int = SEED, shots
     optimum_value = problem.decision_values[problem.optimum_index]
     feasible_ids = np.flatnonzero(problem.feasible)
     decision = int(feasible_ids[np.argmax(marginal[feasible_ids])])
-    rng = np.random.default_rng(seed)
-    p = np.clip(marginal, 0, None)
-    sample = rng.choice(len(marginal), size=shots, p=p / p.sum())
+    if resample:
+        rng = np.random.default_rng(seed)
+        p = np.clip(marginal, 0, None)
+        sample = rng.choice(len(marginal), size=shots, p=p / p.sum())
+    else:
+        sample = np.flatnonzero(marginal > 0)  # every decision that was measured at least once
     feasible_sample = sample[problem.feasible[sample]]
     best_sample = problem.decision_values[feasible_sample].max() if len(feasible_sample) else 0.0
 
@@ -712,7 +725,7 @@ def verdict_ideal(p_optimum: list[float], feasible_gain: list[float], hits: int)
     str
         ``"success"``, ``"partial success"`` or ``"failure"``.
     """
-    uniform = 1.0 / 128
+    uniform = UNIFORM_P_OPTIMUM
     median = float(np.median(p_optimum))
     if median <= uniform:
         return "failure"
@@ -736,7 +749,7 @@ def verdict_noisy(p_optimum: list[float], fraction_of_ideal: list[float]) -> str
     str
         ``"success"``, ``"partial success"`` or ``"failure"``.
     """
-    uniform = 1.0 / 128
+    uniform = UNIFORM_P_OPTIMUM
     median = float(np.median(p_optimum))
     if median <= uniform:
         return "failure"

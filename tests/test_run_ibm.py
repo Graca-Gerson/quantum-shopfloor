@@ -79,16 +79,28 @@ def test_simulate_end_to_end_without_credentials(run_ibm, tmp_path, monkeypatch)
         assert forbidden not in text.lower(), forbidden
 
 
-def test_job_file_allows_retrieval_by_id(run_ibm, tmp_path) -> None:
+def test_job_record_is_written_after_each_submission_and_never_overwritten(run_ibm, tmp_path) -> None:
     jobs = tmp_path / "jobs.json"
-    run_ibm.save_job_record(
-        jobs,
-        mode="hardware",
-        backend="ibm_kingston",
-        shots=4096,
-        jobs={"none": "abc123", "dd_twirling": "def456"},
-        book_indices=[1, 0],
-    )
+    common = {
+        "mode": "hardware",
+        "backend": "ibm_kingston",
+        "shots": 4096,
+        "book_indices": [1, 0],
+        "circuits": [{"index": 1, "depth": 300, "two_qubit_gates": 194, "initial_layout": [3, 4]}],
+        "backend_candidates": {"ibm_kingston": {"median_cz_error": 0.002}},
+    }
+    run_ibm.save_job_record(jobs, jobs={"none": "abc123"}, **common)
+    run_ibm.save_job_record(jobs, jobs={"none": "abc123", "dd_twirling": "def456"}, **common)
     record = json.loads(jobs.read_text(encoding="utf-8"))
     assert record["jobs"] == {"none": "abc123", "dd_twirling": "def456"}
-    assert record["backend"] == "ibm_kingston" and record["submitted_utc"].endswith("Z")
+    assert record["circuits"][0]["two_qubit_gates"] == 194 and "ibm_kingston" in record["backend_candidates"]
+    with pytest.raises(SystemExit, match="already exists"):
+        run_ibm.ensure_no_previous_jobs(jobs, overwrite=False)
+    run_ibm.ensure_no_previous_jobs(jobs, overwrite=True)  # explicit flag allows a new submission
+
+
+def test_submission_is_refused_when_the_estimate_exceeds_the_quota(run_ibm) -> None:
+    with pytest.raises(SystemExit, match="quota"):
+        run_ibm.check_quota(run_ibm.QUOTA_SECONDS + 1, force=False)
+    run_ibm.check_quota(run_ibm.QUOTA_SECONDS + 1, force=True)
+    run_ibm.check_quota(run_ibm.QUOTA_SECONDS - 1, force=False)

@@ -20,7 +20,7 @@ from nbclient import NotebookClient
 
 ROOT = Path(__file__).resolve().parents[1]
 NOTEBOOKS = ROOT / "notebooks"
-TIMEOUT_SECONDS = 1800  # the QAOA notebook re-runs the ideal layer of one book; generous on purpose
+TIMEOUT_SECONDS = 1800  # generous on purpose: notebook 02 evaluates a p = 1 energy grid and transpiles a circuit
 
 
 def run(path: Path) -> None:

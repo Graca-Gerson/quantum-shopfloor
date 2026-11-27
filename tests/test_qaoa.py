@@ -279,3 +279,21 @@ def test_cvar_search_never_gets_worse_with_depth(toy) -> None:
     assert all(later <= earlier + 1e-12 for earlier, later in itertools.pairwise(values)), values
     x = results[1].params
     assert results[1].energy == pytest.approx(qaoa.cvar(toy, x, qaoa.CVAR_ALPHA))
+
+
+def test_uniform_baseline_follows_the_book_size() -> None:
+    assert qaoa.UNIFORM_P_OPTIMUM == pytest.approx(1 / 2**order_book.N_ORDERS_IN_BOOK)
+
+
+def test_best_sample_of_measured_counts_uses_the_observed_shots(toy) -> None:
+    """For measured frequencies the best sample is the best feasible allocation actually observed."""
+    feasible = np.flatnonzero(toy.feasible)
+    worst = int(feasible[np.argmin(toy.decision_values[feasible])])
+    best = int(feasible[np.argmax(toy.decision_values[feasible])])
+    probs = np.zeros(2048)
+    probs[worst] = 1 - 1e-6  # the optimum appears with a tiny frequency that a resample would miss
+    probs[best] = 1e-6
+    measured = qaoa.metrics(toy, probs, seed=0, resample=False)
+    assert measured["best_sample_ratio"] == pytest.approx(1.0)
+    resampled = qaoa.metrics(toy, probs, seed=0)
+    assert resampled["best_sample_ratio"] < 1.0

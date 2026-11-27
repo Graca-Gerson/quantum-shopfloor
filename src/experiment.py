@@ -84,8 +84,9 @@ def run_ideal(books: list[order_book.Book], cvar_alpha: float | None = None) -> 
         base = qaoa.uniform_baseline(problem)
         by_p = {}
         # Angles are searched on the exact simulator only (pre-registered); the same angles are
-        # reused unchanged by the noisy layer and the hardware run. Each depth also starts from
-        # INTERP of the previous one, so the best energy does not get worse with depth.
+        # reused unchanged by the noisy layer and the hardware run. Each deeper circuit also starts
+        # from the previous angles padded with a zero layer (exactly the previous energy) and from
+        # INTERP; with each start keeping its better point, the best energy cannot rise with depth.
         results = qaoa.optimize_depths(problem, cvar_alpha=cvar_alpha)
         for p in qaoa.P_VALUES:
             opt = results[p]
@@ -144,7 +145,7 @@ def run_ideal(books: list[order_book.Book], cvar_alpha: float | None = None) -> 
         if cvar_alpha is None
         else "secondary (decided after the primary result)",
         "n_books": len(rows),
-        "uniform_p_optimum": 1.0 / 128,
+        "uniform_p_optimum": qaoa.UNIFORM_P_OPTIMUM,
         "median_uniform_p_feasible": float(np.median([r["uniform"]["p_feasible"] for r in rows])),
         "summary_by_p": summary,
         "chosen_p": chosen,
@@ -179,7 +180,7 @@ def run_noisy(books: list[order_book.Book], ideal: dict, showcase: int) -> dict:
         problem = qaoa.prepare(qubo.from_book(books[index]))
         ideal_row = ideal["books"][index]["by_p"][str(p)]
         run = qaoa.run_noisy(problem, np.array(ideal_row["params"]), backend)
-        m = qaoa.metrics(problem, run.probabilities)
+        m = qaoa.metrics(problem, run.probabilities, resample=False)  # measured shots
         m["rules"] = _rule_comparison(books[index], m["decision_value"])
         rows.append(
             {
@@ -219,7 +220,7 @@ def run_noisy(books: list[order_book.Book], ideal: dict, showcase: int) -> dict:
         "shots": qaoa.SHOTS,
         "optimization_level": qaoa.OPTIMIZATION_LEVEL,
         "seed": qaoa.SEED,
-        "uniform_p_optimum": 1.0 / 128,
+        "uniform_p_optimum": qaoa.UNIFORM_P_OPTIMUM,
         "median_p_optimum": float(np.median([r["p_optimum"] for r in rows])),
         "median_fraction_of_ideal": float(np.median([r["fraction_of_ideal"] for r in rows])),
         "verdict": verdict,

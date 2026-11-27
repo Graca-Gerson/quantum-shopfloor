@@ -9,7 +9,7 @@
       "num_qubits": 156
     }
   },
-  "date_utc": "2026-11-27T13:52:47Z",
+  "date_utc": "2026-11-27T14:25:11Z",
   "estimated_quantum_seconds": 113.8,
   "mitigation_applied": true,
   "mitigation_note": "qiskit-ibm-runtime 0.52.1 prepares the sampler program on the client, with dynamical decoupling (XY4) and Pauli twirling of gates and measurements when enabled; in simulate mode that same program runs on Aer with the fake backend's noise model",
@@ -8149,7 +8149,7 @@
           "p_optimum": 0.003662109375
         }
       ],
-      "job_id": "43eb012e-bd55-4766-b6e4-49cd8d111d72",
+      "job_id": "ca2254d0-745d-4c7e-8642-fb74ec775626",
       "median_p_optimum": 0.006591796875,
       "setting": "none",
       "verdict": "failure"
@@ -16869,7 +16869,7 @@
           "p_optimum": 0.00537109375
         }
       ],
-      "job_id": "da99005c-5e76-417a-b3d3-7593c4dd0e68",
+      "job_id": "944dbbf5-c286-4090-9b86-370b7cecb91b",
       "median_p_optimum": 0.006103515625,
       "setting": "dd_twirling",
       "verdict": "failure"
