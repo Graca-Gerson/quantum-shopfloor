@@ -1,0 +1,192 @@
+{
+  "mutations": [
+    {
+      "description": "penalty sign flipped (violations rewarded)",
+      "failing_tests": [
+        "test_a_wrong_slack_costs_at_least_the_penalty",
+        "test_every_infeasible_decision_sits_above_every_feasible_one",
+        "test_feasible_decisions_with_their_best_slack_cost_minus_their_value",
+        "test_ground_state_decodes_to_the_brute_force_optimum",
+        "test_penalty_is_1_1_times_the_sum_of_values"
+      ],
+      "key": "M01",
+      "killed": true
+    },
+    {
+      "description": "penalty weight too small (lambda = 0.5 x sum of values)",
+      "failing_tests": [
+        "test_every_infeasible_decision_sits_above_every_feasible_one",
+        "test_penalty_is_1_1_times_the_sum_of_values"
+      ],
+      "key": "M02",
+      "killed": true
+    },
+    {
+      "description": "penalty weight at the edge (lambda = 1.0 x sum of values)",
+      "failing_tests": [
+        "test_every_infeasible_decision_sits_above_every_feasible_one",
+        "test_penalty_is_1_1_times_the_sum_of_values"
+      ],
+      "key": "M03",
+      "killed": true
+    },
+    {
+      "description": "last slack bit missing (slack covers only 0..7)",
+      "failing_tests": [
+        "test_cross_check_against_qiskit_optimization",
+        "test_eleven_qubits_seven_decisions_four_slack",
+        "test_every_infeasible_decision_sits_above_every_feasible_one",
+        "test_feasible_decisions_with_their_best_slack_cost_minus_their_value",
+        "test_ising_is_diagonal_hermitian_with_z_and_zz_terms_only",
+        "test_slack_for_capacity_8_is_bounded_binary_1_2_4_1",
+        "test_slack_represents_every_integer_from_0_to_capacity_and_nothing_above"
+      ],
+      "key": "M04",
+      "killed": true
+    },
+    {
+      "description": "linear coefficient of the penalty expansion wrong (-C c instead of -2 C c)",
+      "failing_tests": [
+        "test_a_wrong_slack_costs_at_least_the_penalty",
+        "test_cross_check_against_qiskit_optimization",
+        "test_feasible_decisions_with_their_best_slack_cost_minus_their_value",
+        "test_ground_state_decodes_to_the_brute_force_optimum",
+        "test_qubo_energy_matches_the_objective_on_every_bitstring"
+      ],
+      "key": "M05",
+      "killed": true
+    },
+    {
+      "description": "objective sign flipped (value minimized)",
+      "failing_tests": [
+        "test_a_wrong_slack_costs_at_least_the_penalty",
+        "test_cross_check_against_qiskit_optimization",
+        "test_feasible_decisions_with_their_best_slack_cost_minus_their_value",
+        "test_ground_state_decodes_to_the_brute_force_optimum",
+        "test_qubo_energy_matches_the_objective_on_every_bitstring"
+      ],
+      "key": "M06",
+      "killed": true
+    },
+    {
+      "description": "quadratic term missing the factor 2",
+      "failing_tests": [
+        "test_a_wrong_slack_costs_at_least_the_penalty",
+        "test_cross_check_against_qiskit_optimization",
+        "test_every_infeasible_decision_sits_above_every_feasible_one",
+        "test_feasible_decisions_with_their_best_slack_cost_minus_their_value",
+        "test_ground_state_decodes_to_the_brute_force_optimum",
+        "test_qubo_energy_matches_the_objective_on_every_bitstring"
+      ],
+      "key": "M07",
+      "killed": true
+    },
+    {
+      "description": "quadratic matrix keeps the diagonal (c_q^2 counted twice)",
+      "failing_tests": [
+        "test_a_wrong_slack_costs_at_least_the_penalty",
+        "test_cross_check_against_qiskit_optimization",
+        "test_every_infeasible_decision_sits_above_every_feasible_one",
+        "test_feasible_decisions_with_their_best_slack_cost_minus_their_value",
+        "test_ground_state_decodes_to_the_brute_force_optimum",
+        "test_ising_energy_equals_qubo_energy_on_all_2048_states",
+        "test_ising_is_diagonal_hermitian_with_z_and_zz_terms_only",
+        "test_quadratic_matrix_is_strictly_upper_triangular",
+        "test_qubit_order_end_to_end_with_qiskit_statevector",
+        "test_qubo_energy_matches_the_objective_on_every_bitstring"
+      ],
+      "key": "M08",
+      "killed": true
+    },
+    {
+      "description": "capacity off by one in the penalty",
+      "failing_tests": [
+        "test_a_wrong_slack_costs_at_least_the_penalty",
+        "test_cross_check_against_qiskit_optimization",
+        "test_feasible_decisions_with_their_best_slack_cost_minus_their_value",
+        "test_ground_state_decodes_to_the_brute_force_optimum",
+        "test_qubo_energy_matches_the_objective_on_every_bitstring"
+      ],
+      "key": "M09",
+      "killed": true
+    },
+    {
+      "description": "constant term of the QUBO dropped",
+      "failing_tests": [
+        "test_a_wrong_slack_costs_at_least_the_penalty",
+        "test_cross_check_against_qiskit_optimization",
+        "test_feasible_decisions_with_their_best_slack_cost_minus_their_value",
+        "test_qubo_energy_matches_the_objective_on_every_bitstring"
+      ],
+      "key": "M10",
+      "killed": true
+    },
+    {
+      "description": "qubit order reversed when decoding a basis state",
+      "failing_tests": [
+        "test_ground_state_decodes_to_the_brute_force_optimum"
+      ],
+      "key": "M11",
+      "killed": true
+    },
+    {
+      "description": "qubit order reversed when reading a Qiskit bitstring",
+      "failing_tests": [
+        "test_qubit_order_end_to_end_with_qiskit_statevector"
+      ],
+      "key": "M12",
+      "killed": true
+    },
+    {
+      "description": "Ising field sign flipped (z = (1 + Z)/2 used for the linear part)",
+      "failing_tests": [
+        "test_ising_energy_equals_qubo_energy_on_all_2048_states",
+        "test_qubit_order_end_to_end_with_qiskit_statevector"
+      ],
+      "key": "M13",
+      "killed": true
+    },
+    {
+      "description": "Ising field missing the coupling contribution sign",
+      "failing_tests": [
+        "test_ising_energy_equals_qubo_energy_on_all_2048_states",
+        "test_qubit_order_end_to_end_with_qiskit_statevector"
+      ],
+      "key": "M14",
+      "killed": true
+    },
+    {
+      "description": "Ising coupling with the wrong factor (Q/2 instead of Q/4)",
+      "failing_tests": [
+        "test_ising_energy_equals_qubo_energy_on_all_2048_states",
+        "test_qubit_order_end_to_end_with_qiskit_statevector"
+      ],
+      "key": "M15",
+      "killed": true
+    },
+    {
+      "description": "Ising constant missing the coupling part",
+      "failing_tests": [
+        "test_ising_energy_equals_qubo_energy_on_all_2048_states",
+        "test_qubit_order_end_to_end_with_qiskit_statevector"
+      ],
+      "key": "M16",
+      "killed": true
+    },
+    {
+      "description": "negative values accepted",
+      "failing_tests": [
+        "test_negative_values_are_rejected"
+      ],
+      "key": "M17",
+      "killed": true
+    }
+  ],
+  "summary": {
+    "killed": 17,
+    "n_mutations": 17,
+    "survived": 0
+  },
+  "target": "src/qubo.py",
+  "tests": "tests/test_qubo.py"
+}
