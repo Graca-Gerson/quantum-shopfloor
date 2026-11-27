@@ -1,0 +1,544 @@
+{
+  "analysis": "secondary (decided after the primary result)",
+  "books": [
+    {
+      "best_sample_ratio": 1.0,
+      "circuit": {
+        "depth": 787,
+        "final_layout": [
+          95,
+          94,
+          93,
+          79,
+          72,
+          73,
+          74,
+          75,
+          54,
+          59,
+          55
+        ],
+        "initial_layout": [
+          55,
+          59,
+          54,
+          74,
+          75,
+          73,
+          72,
+          93,
+          79,
+          95,
+          94
+        ],
+        "two_qubit_gates": 666
+      },
+      "decision": [
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "decision_is_optimum": false,
+      "decision_ratio": 0.011489071284217948,
+      "decision_value": 0.05665722379603399,
+      "fraction_of_ideal": 0.4597205740029188,
+      "ideal_p_optimum": 0.019649334042949853,
+      "index": 1,
+      "p_feasible": 0.82666015625,
+      "p_optimum": 0.009033203125,
+      "rules": {
+        "earliest_due_date": {
+          "qaoa_at_least_as_good": false,
+          "value": 3.8647019799873683
+        },
+        "greedy_value_per_block": {
+          "qaoa_at_least_as_good": false,
+          "value": 4.931401537551745
+        },
+        "highest_risk": {
+          "qaoa_at_least_as_good": false,
+          "value": 4.931401537551745
+        }
+      },
+      "showcase": true,
+      "simulation": {
+        "active_qubits": [
+          54,
+          55,
+          59,
+          72,
+          73,
+          74,
+          75,
+          79,
+          93,
+          94,
+          95
+        ],
+        "method": "density_matrix",
+        "required_memory_mb": 64,
+        "simulated_qubits": 11
+      },
+      "uniform_p_feasible": 0.6953125
+    },
+    {
+      "best_sample_ratio": 1.0,
+      "circuit": {
+        "depth": 787,
+        "final_layout": [
+          95,
+          94,
+          93,
+          79,
+          72,
+          73,
+          74,
+          75,
+          54,
+          59,
+          55
+        ],
+        "initial_layout": [
+          55,
+          59,
+          54,
+          74,
+          75,
+          73,
+          72,
+          93,
+          79,
+          95,
+          94
+        ],
+        "two_qubit_gates": 666
+      },
+      "decision": [
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "decision_is_optimum": false,
+      "decision_ratio": 0.4167352030937589,
+      "decision_value": 1.3778409090909092,
+      "fraction_of_ideal": 1.626941237769397,
+      "ideal_p_optimum": 0.004501833612652048,
+      "index": 0,
+      "p_feasible": 0.66650390625,
+      "p_optimum": 0.00732421875,
+      "rules": {
+        "earliest_due_date": {
+          "qaoa_at_least_as_good": false,
+          "value": 3.306274341265373
+        },
+        "greedy_value_per_block": {
+          "qaoa_at_least_as_good": false,
+          "value": 3.306274341265373
+        },
+        "highest_risk": {
+          "qaoa_at_least_as_good": false,
+          "value": 3.306274341265373
+        }
+      },
+      "showcase": false,
+      "simulation": {
+        "active_qubits": [
+          54,
+          55,
+          59,
+          72,
+          73,
+          74,
+          75,
+          79,
+          93,
+          94,
+          95
+        ],
+        "method": "density_matrix",
+        "required_memory_mb": 64,
+        "simulated_qubits": 11
+      },
+      "uniform_p_feasible": 0.3984375
+    },
+    {
+      "best_sample_ratio": 1.0,
+      "circuit": {
+        "depth": 778,
+        "final_layout": [
+          95,
+          94,
+          93,
+          79,
+          72,
+          73,
+          74,
+          75,
+          54,
+          59,
+          55
+        ],
+        "initial_layout": [
+          55,
+          59,
+          54,
+          74,
+          75,
+          73,
+          72,
+          93,
+          79,
+          95,
+          94
+        ],
+        "two_qubit_gates": 666
+      },
+      "decision": [
+        0,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0
+      ],
+      "decision_is_optimum": true,
+      "decision_ratio": 1.0,
+      "decision_value": 3.8764044943820224,
+      "fraction_of_ideal": 0.5518654673644124,
+      "ideal_p_optimum": 0.06724351711518783,
+      "index": 2,
+      "p_feasible": 0.69287109375,
+      "p_optimum": 0.037109375,
+      "rules": {
+        "earliest_due_date": {
+          "qaoa_at_least_as_good": true,
+          "value": 3.8764044943820224
+        },
+        "greedy_value_per_block": {
+          "qaoa_at_least_as_good": true,
+          "value": 3.8764044943820224
+        },
+        "highest_risk": {
+          "qaoa_at_least_as_good": true,
+          "value": 3.8764044943820224
+        }
+      },
+      "showcase": false,
+      "simulation": {
+        "active_qubits": [
+          54,
+          55,
+          59,
+          72,
+          73,
+          74,
+          75,
+          79,
+          93,
+          94,
+          95
+        ],
+        "method": "density_matrix",
+        "required_memory_mb": 64,
+        "simulated_qubits": 11
+      },
+      "uniform_p_feasible": 0.5546875
+    },
+    {
+      "best_sample_ratio": 1.0,
+      "circuit": {
+        "depth": 787,
+        "final_layout": [
+          95,
+          94,
+          93,
+          79,
+          72,
+          73,
+          74,
+          75,
+          54,
+          59,
+          55
+        ],
+        "initial_layout": [
+          55,
+          59,
+          54,
+          74,
+          75,
+          73,
+          72,
+          93,
+          79,
+          95,
+          94
+        ],
+        "two_qubit_gates": 666
+      },
+      "decision": [
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1
+      ],
+      "decision_is_optimum": true,
+      "decision_ratio": 1.0,
+      "decision_value": 4.6381368867825294,
+      "fraction_of_ideal": 0.8336190918629585,
+      "ideal_p_optimum": 0.01962217760445565,
+      "index": 3,
+      "p_feasible": 0.75146484375,
+      "p_optimum": 0.016357421875,
+      "rules": {
+        "earliest_due_date": {
+          "qaoa_at_least_as_good": true,
+          "value": 3.8010582350971363
+        },
+        "greedy_value_per_block": {
+          "qaoa_at_least_as_good": true,
+          "value": 4.6381368867825294
+        },
+        "highest_risk": {
+          "qaoa_at_least_as_good": true,
+          "value": 4.6381368867825294
+        }
+      },
+      "showcase": false,
+      "simulation": {
+        "active_qubits": [
+          54,
+          55,
+          59,
+          72,
+          73,
+          74,
+          75,
+          79,
+          93,
+          94,
+          95
+        ],
+        "method": "density_matrix",
+        "required_memory_mb": 64,
+        "simulated_qubits": 11
+      },
+      "uniform_p_feasible": 0.7578125
+    },
+    {
+      "best_sample_ratio": 1.0,
+      "circuit": {
+        "depth": 787,
+        "final_layout": [
+          95,
+          94,
+          93,
+          79,
+          72,
+          73,
+          74,
+          75,
+          54,
+          59,
+          55
+        ],
+        "initial_layout": [
+          55,
+          59,
+          54,
+          74,
+          75,
+          73,
+          72,
+          93,
+          79,
+          95,
+          94
+        ],
+        "two_qubit_gates": 666
+      },
+      "decision": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "decision_is_optimum": false,
+      "decision_ratio": 0.20348672504272805,
+      "decision_value": 1.1797752808988762,
+      "fraction_of_ideal": 0.6028287506290249,
+      "ideal_p_optimum": 0.0068848584621573755,
+      "index": 4,
+      "p_feasible": 0.849609375,
+      "p_optimum": 0.004150390625,
+      "rules": {
+        "earliest_due_date": {
+          "qaoa_at_least_as_good": false,
+          "value": 5.797799736818938
+        },
+        "greedy_value_per_block": {
+          "qaoa_at_least_as_good": false,
+          "value": 5.797799736818938
+        },
+        "highest_risk": {
+          "qaoa_at_least_as_good": false,
+          "value": 5.797799736818938
+        }
+      },
+      "showcase": false,
+      "simulation": {
+        "active_qubits": [
+          54,
+          55,
+          59,
+          72,
+          73,
+          74,
+          75,
+          79,
+          93,
+          94,
+          95
+        ],
+        "method": "density_matrix",
+        "required_memory_mb": 64,
+        "simulated_qubits": 11
+      },
+      "uniform_p_feasible": 0.5703125
+    },
+    {
+      "best_sample_ratio": 1.0,
+      "circuit": {
+        "depth": 786,
+        "final_layout": [
+          95,
+          94,
+          93,
+          79,
+          72,
+          73,
+          74,
+          75,
+          54,
+          59,
+          55
+        ],
+        "initial_layout": [
+          55,
+          59,
+          54,
+          74,
+          75,
+          73,
+          72,
+          93,
+          79,
+          95,
+          94
+        ],
+        "two_qubit_gates": 666
+      },
+      "decision": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "decision_is_optimum": false,
+      "decision_ratio": 0.0,
+      "decision_value": 0.0,
+      "fraction_of_ideal": 1.5706189901741243,
+      "ideal_p_optimum": 0.0031088459585342683,
+      "index": 5,
+      "p_feasible": 0.805908203125,
+      "p_optimum": 0.0048828125,
+      "rules": {
+        "earliest_due_date": {
+          "qaoa_at_least_as_good": false,
+          "value": 4.185341717348726
+        },
+        "greedy_value_per_block": {
+          "qaoa_at_least_as_good": false,
+          "value": 5.314606741573034
+        },
+        "highest_risk": {
+          "qaoa_at_least_as_good": false,
+          "value": 5.314606741573034
+        }
+      },
+      "showcase": false,
+      "simulation": {
+        "active_qubits": [
+          54,
+          55,
+          59,
+          72,
+          73,
+          74,
+          75,
+          79,
+          93,
+          94,
+          95
+        ],
+        "method": "density_matrix",
+        "required_memory_mb": 64,
+        "simulated_qubits": 11
+      },
+      "uniform_p_feasible": 0.8515625
+    }
+  ],
+  "fake_backend": "FakeKingston",
+  "fake_backend_candidates": {
+    "FakeFez": {
+      "backend_name": "fake_fez",
+      "median_cz_error": 0.0039033828523107883,
+      "median_readout_error": 0.007568359375,
+      "n_couplers": 352,
+      "num_qubits": 156
+    },
+    "FakeKingston": {
+      "backend_name": "fake_kingston",
+      "median_cz_error": 0.0018277333407478724,
+      "median_readout_error": 0.009521484375,
+      "n_couplers": 352,
+      "num_qubits": 156
+    },
+    "FakeMarrakesh": {
+      "backend_name": "fake_marrakesh",
+      "median_cz_error": 0.003294753646418097,
+      "median_readout_error": 0.009521484375,
+      "n_couplers": 352,
+      "num_qubits": 156
+    }
+  },
+  "fake_backend_rule": "lowest median CZ error; within 5 %, lowest median readout error",
+  "layer": "noisy simulator (Aer with the fake backend's noise model)",
+  "median_fraction_of_ideal": 0.7182239212459917,
+  "median_p_optimum": 0.0081787109375,
+  "objective": "CVaR, alpha = 0.1",
+  "optimization_level": 3,
+  "p": 3,
+  "seed": 2026,
+  "shots": 4096,
+  "uniform_p_optimum": 0.0078125,
+  "verdict": "partial success"
+}

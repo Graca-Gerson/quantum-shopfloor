@@ -47,7 +47,7 @@ def test_canonical_csv_hash_is_pinned(orders: pd.DataFrame) -> None:
         # Diagnose instead of failing blind: show the first line that differs from the versioned file
         # (a one-ULP difference in log/sin/gamma across platforms would show up at a rounding boundary).
         reference = (ROOT / "data" / "orders.csv").read_text(encoding="utf-8").splitlines()
-        for i, (got, want) in enumerate(zip(text.splitlines(), reference)):
+        for i, (got, want) in enumerate(zip(text.splitlines(), reference, strict=True)):
             if got != want:
                 pytest.fail(f"hash changed; first differing line {i}:\n generated: {got}\n versioned: {want}")
     assert digest == EXPECTED_SHA256

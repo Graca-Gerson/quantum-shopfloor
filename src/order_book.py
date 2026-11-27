@@ -45,6 +45,18 @@ BOOK_COLUMNS = [
 
 @dataclass(frozen=True)
 class Context:
+    """What every book needs from the forecast step.
+
+    Attributes
+    ----------
+    split : forecast.Split
+        The temporal split; books are drawn from its test part.
+    model : sklearn.pipeline.Pipeline
+        The forecast model chosen on validation.
+    residuals : numpy.ndarray
+        Its validation residuals (days), used for the delay risk.
+    """
+
     split: forecast.Split
     model: object
     residuals: np.ndarray
@@ -52,6 +64,18 @@ class Context:
 
 @dataclass(frozen=True)
 class Book:
+    """Today's order book.
+
+    Attributes
+    ----------
+    orders : pandas.DataFrame
+        Seven open orders with the columns in ``BOOK_COLUMNS``; row ``i`` is qubit ``i`` later.
+    plan_day : int
+        Day index of the plan date (release of the last order in the book).
+    capacity_blocks : int
+        Overtime available today, in 2-hour blocks (default 8).
+    """
+
     orders: pd.DataFrame
     plan_day: int
     capacity_blocks: int = CAPACITY_BLOCKS
@@ -59,28 +83,81 @@ class Book:
 
 @dataclass(frozen=True)
 class Allocation:
+    """Which orders get overtime, and what that is worth.
+
+    Attributes
+    ----------
+    selection : tuple of int
+        One bit per order in book row order (1 = gets its blocks).
+    value : float
+        Sum of the selected orders' values (cost units of delay avoided).
+    blocks_used : int
+        Overtime blocks used.
+    """
+
     selection: tuple[int, ...]
     value: float
     blocks_used: int
 
 
 def build_context() -> Context:
+    """Generate the data, run the forecast and keep what the books need.
+
+    Returns
+    -------
+    Context
+        Split, chosen model and its validation residuals.
+    """
     split = forecast.temporal_split(data.generate_orders())
     result = forecast.run(split)
     return Context(split=split, model=result.models[result.chosen_model], residuals=result.residuals)
 
 
 def required_blocks(n_operations: pd.Series) -> pd.Series:
+    """Overtime blocks an order needs: one per four operations, rounded up, between 1 and 4.
+
+    Parameters
+    ----------
+    n_operations : pandas.Series
+        Routing operations of each order.
+
+    Returns
+    -------
+    pandas.Series
+        Integer blocks (2-hour units) per order.
+    """
     return np.clip(np.ceil(n_operations / OPERATIONS_PER_BLOCK), 1, MAX_BLOCKS).astype(int)
 
 
 def book_from_ids(context: Context, order_ids: list[str]) -> Book:
+    """Build a book from test-period orders: forecast, risks, blocks and values.
+
+    Parameters
+    ----------
+    context : Context
+        Output of :func:`build_context`.
+    order_ids : list of str
+        Orders of the book, all from the test period.
+
+    Returns
+    -------
+    Book
+        The book, with the plan date set to the release of its last order.
+
+    Notes
+    -----
+    The value of giving an order its blocks is the drop in delay risk times the cost of a late
+    order for that customer tier. Both risks are conditioned on the order still being open on
+    the plan date, and use only release-time data and the model's residuals.
+    """
     test = context.split.test.set_index("order_id").loc[order_ids].reset_index()
     plan_day = int(test["release_day"].max())
     predicted = forecast.predict(context.model, test)
     blocks = required_blocks(test["n_operations"])
     elapsed = (plan_day - test["release_day"]).to_numpy(dtype=float)
     due = test["due_days"].to_numpy(dtype=float)
+    # Elapsed days since release on the plan date: the risk is conditioned on "still open".
+    # With overtime, the lead time shrinks by DAYS_SAVED_PER_BLOCK for each block received.
     risk_without = forecast.delay_risk(predicted, due, context.residuals, elapsed_days=elapsed)
     risk_with = forecast.delay_risk(
         predicted, due, context.residuals, elapsed_days=elapsed, reduction_days=DAYS_SAVED_PER_BLOCK * blocks.to_numpy()
@@ -97,7 +174,32 @@ def book_from_ids(context: Context, order_ids: list[str]) -> Book:
 
 
 def sample_books(context: Context, n_books: int = N_BOOKS, rng: np.random.Generator | None = None) -> list[Book]:
-    """Random books: pick an anchor order (its release day is the plan date) and 6 more open orders."""
+    """Draw random books from the test period.
+
+    Parameters
+    ----------
+    context : Context
+        Output of :func:`build_context`.
+    n_books : int, optional
+        Number of books (default 200).
+    rng : numpy.random.Generator, optional
+        Random generator (default: seeded with ``SEED``, so the batch is reproducible).
+
+    Returns
+    -------
+    list of Book
+        Books in draw order; the first books of the batch are the QAOA sub-batch.
+
+    Raises
+    ------
+    RuntimeError
+        If too few open orders exist to build the books (instead of looping forever).
+
+    Notes
+    -----
+    Each book picks an anchor order, whose release day becomes the plan date, then six more
+    orders that a planner would see as open and not yet due on that day.
+    """
     rng = np.random.default_rng(SEED) if rng is None else rng
     test = context.split.test.reset_index(drop=True)
     release = test["release_day"].to_numpy()
@@ -130,7 +232,18 @@ def _allocation(book: Book, selection) -> Allocation:
 
 
 def optimum(book: Book) -> Allocation:
-    """Exact optimum by brute force over all 2^n allocations (ties: first in lexicographic order)."""
+    """Exact optimum by brute force over all ``2**n`` allocations.
+
+    Parameters
+    ----------
+    book : Book
+        The book.
+
+    Returns
+    -------
+    Allocation
+        The feasible allocation of highest value; ties go to the first in lexicographic order.
+    """
     best = None
     for x in itertools.product((0, 1), repeat=len(book.orders)):
         candidate = _allocation(book, x)
@@ -150,14 +263,50 @@ def _fill(book: Book, order: np.ndarray) -> Allocation:
 
 
 def earliest_due_date(book: Book) -> Allocation:
+    """Planner's rule: give overtime by earliest due date, skipping what no longer fits.
+
+    Parameters
+    ----------
+    book : Book
+        The book.
+
+    Returns
+    -------
+    Allocation
+        The allocation this rule produces.
+    """
     return _fill(book, np.argsort(book.orders["due_day"].to_numpy(), kind="stable"))
 
 
 def highest_risk(book: Book) -> Allocation:
+    """Planner's rule: give overtime by highest delay risk, skipping what no longer fits.
+
+    Parameters
+    ----------
+    book : Book
+        The book.
+
+    Returns
+    -------
+    Allocation
+        The allocation this rule produces.
+    """
     return _fill(book, np.argsort(-book.orders["risk_without"].to_numpy(), kind="stable"))
 
 
 def greedy_value_per_block(book: Book) -> Allocation:
+    """Greedy rule: give overtime by value per block, skipping what no longer fits.
+
+    Parameters
+    ----------
+    book : Book
+        The book.
+
+    Returns
+    -------
+    Allocation
+        The allocation this rule produces (the classic knapsack heuristic).
+    """
     ratio = book.orders["value"].to_numpy() / book.orders["blocks"].to_numpy()
     return _fill(book, np.argsort(-ratio, kind="stable"))
 
@@ -170,13 +319,25 @@ RULES = {
 
 
 def batch_statistics(books: list[Book]) -> dict:
+    """Miss rate and gap to the optimum of each planning rule over a batch.
+
+    Parameters
+    ----------
+    books : list of Book
+        The batch.
+
+    Returns
+    -------
+    dict
+        ``n_books`` and, per rule, ``miss_rate``, ``mean_gap_pct`` and ``max_gap_pct``.
+    """
     stats = {"n_books": len(books), "rules": {}}
     optima = [optimum(b).value for b in books]
     for name, rule in RULES.items():
         values = [rule(b).value for b in books]
-        gaps = [100.0 * (o - v) / o if o > 0 else 0.0 for o, v in zip(optima, values)]
+        gaps = [100.0 * (o - v) / o if o > 0 else 0.0 for o, v in zip(optima, values, strict=True)]
         stats["rules"][name] = {
-            "miss_rate": float(np.mean([v < o - 1e-12 for o, v in zip(optima, values)])),
+            "miss_rate": float(np.mean([v < o - 1e-12 for o, v in zip(optima, values, strict=True)])),
             "mean_gap_pct": float(np.mean(gaps)),
             "max_gap_pct": float(np.max(gaps)),
         }
@@ -184,7 +345,18 @@ def batch_statistics(books: list[Book]) -> dict:
 
 
 def showcase_index(books: list[Book]) -> int:
-    """First book (seed order) where the earliest-due-date rule misses the optimum; 0 if none."""
+    """Pre-registered showcase: first book where the earliest-due-date rule misses the optimum.
+
+    Parameters
+    ----------
+    books : list of Book
+        The batch in seed order.
+
+    Returns
+    -------
+    int
+        Index of the showcase book; 0 if the rule never misses.
+    """
     for i, book in enumerate(books):
         if earliest_due_date(book).value < optimum(book).value - 1e-12:
             return i
@@ -197,6 +369,18 @@ RESULTS_PATH = "results/order_book_batch.json"
 
 
 def results_dict(books: list[Book]) -> dict:
+    """Summarize the batch and the showcase book for the results file.
+
+    Parameters
+    ----------
+    books : list of Book
+        The batch in seed order.
+
+    Returns
+    -------
+    dict
+        Batch statistics, capacity and the showcase (orders, optimum, rule values).
+    """
     stats = batch_statistics(books)
     index = showcase_index(books)
     show = books[index]
@@ -218,6 +402,20 @@ def results_dict(books: list[Book]) -> dict:
 
 
 def save_results(books: list[Book], path: str = RESULTS_PATH) -> dict:
+    """Write :func:`results_dict` as sorted JSON with LF line endings.
+
+    Parameters
+    ----------
+    books : list of Book
+        The batch in seed order.
+    path : str, optional
+        Destination (default ``results/order_book_batch.json``).
+
+    Returns
+    -------
+    dict
+        The saved payload.
+    """
     import json
 
     payload = results_dict(books)
@@ -228,6 +426,18 @@ def save_results(books: list[Book], path: str = RESULTS_PATH) -> dict:
 
 
 def load_results(path: str | None = None) -> dict:
+    """Read the saved batch results.
+
+    Parameters
+    ----------
+    path : str, optional
+        File to read (default: the versioned results file).
+
+    Returns
+    -------
+    dict
+        The saved payload.
+    """
     import json
     from pathlib import Path
 

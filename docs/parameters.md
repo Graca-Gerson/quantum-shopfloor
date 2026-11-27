@@ -61,3 +61,48 @@ The gradient-boosting model uses scikit-learn defaults with `random_state = data
 | `order_book.DELAY_COST_BY_TIER` | `{'A': 10.0, 'B': 5.0, 'C': 2.0}` | Relative cost of a late order by customer tier, in arbitrary units. Only the ratios matter to the decision. |
 
 Orders enter a book only if they are still open and not yet past their due date on the plan date. A planner can see both facts that day, and an order already past due cannot be saved by overtime.
+
+## QUBO and Ising (`src/qubo.py`)
+
+| Parameter | Value | Why |
+|---|---|---|
+| `qubo.PENALTY_FACTOR` | `1.1` | λ = 1.1 × the sum of the values. With integer blocks, any bitstring that breaks the capacity (or uses the wrong slack) pays at least λ, which puts it at least 0.1 × Σv above every feasible allocation. A larger factor would also separate them but would flatten the objective further relative to the penalty. Tested by brute force on all 2,048 states. |
+| `qubo.N_SLACK_BITS` | `4` | Bounded binary slack with weights 1, 2, 4, 1 represents exactly 0 to 8 blocks, the full capacity, and nothing above it, so no slack setting can hide a violation. |
+| `qubo.N_QUBITS` | `11` | 7 decision qubits plus 4 slack qubits; qubit q is variable q (decisions first, Qiskit little-endian). Small enough for exact and noisy simulation on an 8 GB laptop and for a short hardware run. |
+
+## QAOA (`src/qaoa.py`)
+
+| Parameter | Value | Why |
+|---|---|---|
+| `qaoa.SEED` | `2026` | The project seed also fixes the optimizer's random starting points, the transpiler and the simulators. |
+| `qaoa.P_VALUES` | `(1, 2, 3)` | Pre-registered depths: deep enough to see whether more layers help, shallow enough that the transpiled circuit has a chance on today's hardware. |
+| `qaoa.N_STARTS` | `10` | Pre-registered: ten random starts per depth reduce the chance of reporting a poor local minimum. Depths above 1 add two more starts (INTERP and the padded previous angles). |
+| `qaoa.MAX_ITER` | `300` | Pre-registered COBYLA limit per start; with at most 6 angles the search settles well within it. |
+| `qaoa.GAMMA_RANGE` | `(0.0, 3.141592653589793)` | With the Hamiltonian divided by its largest coefficient, the official p = 1 angles of the 20 books have |γ| between 0.35 and 0.50, well inside this range. Negative γ is covered by the symmetry E(γ, β) = E(−γ, −β). |
+| `qaoa.BETA_RANGE` | `(0.0, 3.141592653589793)` | One full period of the mixer: E(γ, β + π) = E(γ, β). Half a period, the first choice, missed every good minimum (they lie at β in (π/2, π)); a monotonicity test found it. See the plan's change log. |
+| `qaoa.N_IDEAL_BOOKS` | `20` | Pre-registered sub-batch: the first 20 books of the batch, enough for a median that one odd book cannot move much. |
+| `qaoa.N_NOISY_OTHER_BOOKS` | `5` | Pre-registered: the showcase plus five other books for the noisy layer (and the hardware), so six circuits. |
+| `qaoa.SHOTS` | `4096` | Standard error of any probability at most 0.8 percentage points (√(0.25 / 4096)); also the hardware shot count, which keeps the quantum time well inside the quota. |
+| `qaoa.P_CHOICE_FRACTION` | `0.9` | Pre-registered rule for p: the smallest depth within 90 % of the best median P(optimum), because every extra layer costs many two-qubit gates on hardware. |
+| `qaoa.IDEAL_SUCCESS_MULTIPLE` | `5.0` | Pre-registered: ideal success needs a median P(optimum) of at least 5 × uniform (3.9 %), a clear concentration rather than noise. |
+| `qaoa.IDEAL_MIN_OPTIMUM_HITS` | `10` | Pre-registered: the QAOA decision must equal the optimum in at least half of the 20 books. |
+| `qaoa.NOISY_SUCCESS_MULTIPLE` | `2.0` | Pre-registered: under noise, at least 2 × uniform, a lower bar because noise pushes every distribution towards uniform. |
+| `qaoa.NOISY_MIN_FRACTION_OF_IDEAL` | `0.5` | Pre-registered: at least half of the ideal P(optimum) must survive the noise. |
+| `qaoa.FAKE_BACKENDS` | `('FakeKingston', 'FakeFez', 'FakeMarrakesh')` | The three Heron r2 processors of the account's plan, as fake backends with their own calibration snapshots. |
+| `qaoa.FAKE_TIE_TOLERANCE` | `0.05` | Pre-registered: median CZ errors within 5 % count as a tie, broken by the lower median readout error. Measured: Kingston 0.00183, Marrakesh 0.00329, Fez 0.00390, so no tie. |
+| `qaoa.OPTIMIZATION_LEVEL` | `3` | Pre-registered: the heaviest preset transpilation, which scores layouts by calibrated error and cancels gates; the depth and CZ count it produces are reported. |
+| `qaoa.CVAR_ALPHA` | `0.1` | Secondary analysis, decided after the primary result: CVaR over the best 10 % of the distribution, the value used by Barkoutsos et al. (2020). |
+
+## Hardware run (`scripts/run_ibm.py`)
+
+| Parameter | Value | Why |
+|---|---|---|
+| `run_ibm.HARDWARE_BACKENDS` | `('ibm_kingston', 'ibm_fez', 'ibm_marrakesh')` | The real devices behind the three fake backends; the same calibration rule picks one on the day of the run. |
+| `run_ibm.SIMULATED_BACKEND` | `'FakeKingston'` | The fake backend chosen by the pre-registered rule, used for the local rehearsal. |
+| `run_ibm.CHANNEL` | `'ibm_quantum_platform'` | The current IBM Quantum channel name in qiskit-ibm-runtime 0.52.1. |
+| `run_ibm.SHOTS` | `4096` | Same shots as the noisy layer, so the hardware is judged on the same footing. |
+| `run_ibm.QUOTA_SECONDS` | `600.0` | Open Plan: 10 minutes of quantum time every 28 days. The script stops before submitting if the estimate exceeds it, unless forced explicitly. |
+| `run_ibm.PUB_OVERHEAD_SECONDS` | `2.0` | Allowance per circuit for loading and compiling on the device, on top of the shots. |
+| `run_ibm.JOB_OVERHEAD_SECONDS` | `10.0` | Allowance per job for setup. |
+| `run_ibm.SAFETY_FACTOR` | `2.0` | The estimate is our own model, not IBM's meter, so it is doubled. |
+| `run_ibm.MITIGATION_SETTINGS` | `{'none': {'dynamical_decoupling': False, 'twirling': False}, 'dd_twirling': {'dynamical_decoupling': True, 'twirling': True}}` | Every circuit is run without and with dynamical decoupling (XY4) plus Pauli twirling of gates and measurements, the error-suppression options SamplerV2 offers in qiskit-ibm-runtime 0.52.1, so the result is reported both ways. |
