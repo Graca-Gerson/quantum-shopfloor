@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,6 +18,8 @@ ROOT = Path(__file__).resolve().parents[1]
 def _script():
     spec = importlib.util.spec_from_file_location("mutation_check", ROOT / "scripts" / "mutation_check.py")
     module = importlib.util.module_from_spec(spec)
+    # dataclasses resolve annotations through sys.modules, so register the module first.
+    sys.modules[spec.name] = module
     spec.loader.exec_module(module)
     return module
 
