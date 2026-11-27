@@ -1,4 +1,5 @@
 {
+  "analysis": "primary (pre-registered)",
   "books": [
     {
       "best_sample_ratio": 1.0,
@@ -533,6 +534,7 @@
   "layer": "noisy simulator (Aer with the fake backend's noise model)",
   "median_fraction_of_ideal": 1.0190121816942836,
   "median_p_optimum": 0.006591796875,
+  "objective": "expected energy",
   "optimization_level": 3,
   "p": 1,
   "seed": 2026,

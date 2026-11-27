@@ -239,3 +239,41 @@ def test_noisy_run_simulates_only_the_active_qubits_with_bounded_memory(toy) -> 
     assert len(run.layout) == 11 and len(set(run.layout)) == 11
     assert run.two_qubit_gates > 0 and run.depth > 0
     assert run.probabilities.sum() == pytest.approx(1.0)
+
+
+# --- Secondary analysis: CVaR objective ------------------------------------------------------
+
+
+def _reference_cvar(energies: np.ndarray, probabilities: np.ndarray, alpha: float) -> float:
+    """Mean energy of the lowest-energy alpha share of the probability mass (fractional edge)."""
+    order = np.argsort(energies, kind="stable")
+    mass, total = 0.0, 0.0
+    for k in order:
+        take = min(probabilities[k], alpha - mass)
+        if take <= 0:
+            break
+        total += take * energies[k]
+        mass += take
+    return total / alpha
+
+
+def test_cvar_with_alpha_one_is_the_expected_energy(toy) -> None:
+    x = np.array([0.3, 2.7])
+    assert qaoa.cvar(toy, x, alpha=1.0) == pytest.approx(qaoa.expected_energy(toy, x), abs=1e-12)
+
+
+def test_cvar_matches_the_definition(toy) -> None:
+    x = np.array([0.4, 2.8, 0.2, 2.9])
+    reference = _reference_cvar(toy.cost_diagonal, qaoa.simulate(toy, x), 0.1)
+    assert qaoa.cvar(toy, x, alpha=0.1) == pytest.approx(reference, abs=1e-12)
+    uniform = _reference_cvar(toy.cost_diagonal, np.full(2048, 1 / 2048), 0.1)
+    assert qaoa.cvar(toy, np.zeros(2), alpha=0.1) == pytest.approx(uniform, abs=1e-12)
+    assert qaoa.CVAR_ALPHA == 0.1
+
+
+def test_cvar_search_never_gets_worse_with_depth(toy) -> None:
+    results = qaoa.optimize_depths(toy, cvar_alpha=qaoa.CVAR_ALPHA)
+    values = [results[p].energy for p in qaoa.P_VALUES]
+    assert all(later <= earlier + 1e-12 for earlier, later in zip(values, values[1:])), values
+    x = results[1].params
+    assert results[1].energy == pytest.approx(qaoa.cvar(toy, x, qaoa.CVAR_ALPHA))

@@ -1,4 +1,5 @@
 {
+  "analysis": "primary (pre-registered)",
   "books": [
     {
       "by_p": {
@@ -20,6 +21,7 @@
           "feasible_gain": 0.41014204283976763,
           "n_evaluations": 1324,
           "n_starts": 10,
+          "objective_value": -1.9183891434627016,
           "p_feasible": 0.8085795428397676,
           "p_optimum": 0.007840178889676738,
           "params": [
@@ -60,6 +62,7 @@
           "feasible_gain": 0.5070771205106266,
           "n_evaluations": 2867,
           "n_starts": 12,
+          "objective_value": -2.079515068858516,
           "p_feasible": 0.9055146205106266,
           "p_optimum": 0.0063290675992467805,
           "params": [
@@ -102,6 +105,7 @@
           "feasible_gain": 0.5417698355174008,
           "n_evaluations": 3128,
           "n_starts": 12,
+          "objective_value": -2.120696160137843,
           "p_feasible": 0.9402073355174008,
           "p_optimum": 0.005541129496150075,
           "params": [
@@ -166,6 +170,7 @@
           "feasible_gain": 0.22432696570541888,
           "n_evaluations": 2570,
           "n_starts": 10,
+          "objective_value": -1.4633979885111734,
           "p_feasible": 0.9196394657054189,
           "p_optimum": 0.005246274068144147,
           "params": [
@@ -206,6 +211,7 @@
           "feasible_gain": 0.2661542234821448,
           "n_evaluations": 2193,
           "n_starts": 12,
+          "objective_value": -1.620696696895775,
           "p_feasible": 0.9614667234821448,
           "p_optimum": 0.0042303755840784225,
           "params": [
@@ -248,6 +254,7 @@
           "feasible_gain": 0.2797595461397525,
           "n_evaluations": 3503,
           "n_starts": 12,
+          "objective_value": -1.6798691977631783,
           "p_feasible": 0.9750720461397525,
           "p_optimum": 0.003990182903688249,
           "params": [
@@ -312,6 +319,7 @@
           "feasible_gain": 0.30853662019148265,
           "n_evaluations": 1466,
           "n_starts": 10,
+          "objective_value": -1.6171902339311215,
           "p_feasible": 0.8632241201914826,
           "p_optimum": 0.0060047438306813335,
           "params": [
@@ -352,6 +360,7 @@
           "feasible_gain": 0.3778273517506672,
           "n_evaluations": 2865,
           "n_starts": 12,
+          "objective_value": -1.778174873670701,
           "p_feasible": 0.9325148517506672,
           "p_optimum": 0.004687546844415512,
           "params": [
@@ -394,6 +403,7 @@
           "feasible_gain": 0.3849866219921342,
           "n_evaluations": 3422,
           "n_starts": 12,
+          "objective_value": -1.7827413384846735,
           "p_feasible": 0.9396741219921342,
           "p_optimum": 0.0037580034733587114,
           "params": [
@@ -458,6 +468,7 @@
           "feasible_gain": 0.17267563701437094,
           "n_evaluations": 2380,
           "n_starts": 10,
+          "objective_value": -1.4673931382710625,
           "p_feasible": 0.9304881370143709,
           "p_optimum": 0.0067847873124158055,
           "params": [
@@ -498,6 +509,7 @@
           "feasible_gain": 0.20680780146820432,
           "n_evaluations": 2500,
           "n_starts": 12,
+          "objective_value": -1.643435649861447,
           "p_feasible": 0.9646203014682043,
           "p_optimum": 0.006501031640459785,
           "params": [
@@ -540,6 +552,7 @@
           "feasible_gain": 0.21906138131535846,
           "n_evaluations": 3527,
           "n_starts": 12,
+          "objective_value": -1.7186438462903308,
           "p_feasible": 0.9768738813153585,
           "p_optimum": 0.006934840598939868,
           "params": [
@@ -604,6 +617,7 @@
           "feasible_gain": 0.31360095339742833,
           "n_evaluations": 1492,
           "n_starts": 10,
+          "objective_value": -1.6121514267101271,
           "p_feasible": 0.8839134533974283,
           "p_optimum": 0.006499296927220808,
           "params": [
@@ -644,6 +658,7 @@
           "feasible_gain": 0.37556665138514134,
           "n_evaluations": 2765,
           "n_starts": 12,
+          "objective_value": -1.7644681426383189,
           "p_feasible": 0.9458791513851413,
           "p_optimum": 0.005255285709326165,
           "params": [
@@ -686,6 +701,7 @@
           "feasible_gain": 0.37619712898561075,
           "n_evaluations": 3254,
           "n_starts": 12,
+          "objective_value": -1.7646189922710658,
           "p_feasible": 0.9465096289856108,
           "p_optimum": 0.0052255886328926825,
           "params": [
@@ -750,6 +766,7 @@
           "feasible_gain": 0.11335487494919283,
           "n_evaluations": 1208,
           "n_starts": 10,
+          "objective_value": -1.4508286687491183,
           "p_feasible": 0.9649173749491928,
           "p_optimum": 0.0043795581163652226,
           "params": [
@@ -790,6 +807,7 @@
           "feasible_gain": 0.13025337242080304,
           "n_evaluations": 2613,
           "n_starts": 12,
+          "objective_value": -1.6289626343120354,
           "p_feasible": 0.981815872420803,
           "p_optimum": 0.003732106360196828,
           "params": [
@@ -832,6 +850,7 @@
           "feasible_gain": 0.13511489524106568,
           "n_evaluations": 3420,
           "n_starts": 12,
+          "objective_value": -1.7030040825790909,
           "p_feasible": 0.9866773952410657,
           "p_optimum": 0.0036755298190942007,
           "params": [
@@ -896,6 +915,7 @@
           "feasible_gain": 0.3766325340610469,
           "n_evaluations": 600,
           "n_starts": 10,
+          "objective_value": -1.8134281478128638,
           "p_feasible": 0.8219450340610469,
           "p_optimum": 0.00867751811742361,
           "params": [
@@ -936,6 +956,7 @@
           "feasible_gain": 0.4677781910409129,
           "n_evaluations": 3140,
           "n_starts": 12,
+          "objective_value": -1.9770129646185668,
           "p_feasible": 0.9130906910409129,
           "p_optimum": 0.007141606061014681,
           "params": [
@@ -978,6 +999,7 @@
           "feasible_gain": 0.49442011172367395,
           "n_evaluations": 3376,
           "n_starts": 12,
+          "objective_value": -2.0202406011367624,
           "p_feasible": 0.939732611723674,
           "p_optimum": 0.006566106766969442,
           "params": [
@@ -1042,6 +1064,7 @@
           "feasible_gain": 0.17124702005548387,
           "n_evaluations": 985,
           "n_starts": 10,
+          "objective_value": -1.4230251297374896,
           "p_feasible": 0.9446845200554839,
           "p_optimum": 0.005011493620891295,
           "params": [
@@ -1082,6 +1105,7 @@
           "feasible_gain": 0.1979760005615051,
           "n_evaluations": 2031,
           "n_starts": 12,
+          "objective_value": -1.5854959979932008,
           "p_feasible": 0.9714135005615051,
           "p_optimum": 0.004186862637593851,
           "params": [
@@ -1124,6 +1148,7 @@
           "feasible_gain": 0.1967603501907469,
           "n_evaluations": 3173,
           "n_starts": 12,
+          "objective_value": -1.6045988113769933,
           "p_feasible": 0.9701978501907469,
           "p_optimum": 0.006545248843229458,
           "params": [
@@ -1188,6 +1213,7 @@
           "feasible_gain": 0.12008392219661979,
           "n_evaluations": 797,
           "n_starts": 10,
+          "objective_value": -1.4774701073280465,
           "p_feasible": 0.9560214221966198,
           "p_optimum": 0.004774641708490363,
           "params": [
@@ -1228,6 +1254,7 @@
           "feasible_gain": 0.13985474975168455,
           "n_evaluations": 2940,
           "n_starts": 12,
+          "objective_value": -1.6686553581449557,
           "p_feasible": 0.9757922497516845,
           "p_optimum": 0.004047852364454535,
           "params": [
@@ -1270,6 +1297,7 @@
           "feasible_gain": 0.1398451611098931,
           "n_evaluations": 3089,
           "n_starts": 12,
+          "objective_value": -1.66866302544429,
           "p_feasible": 0.9757826611098931,
           "p_optimum": 0.004048563567424323,
           "params": [
@@ -1334,6 +1362,7 @@
           "feasible_gain": 0.3522725839721341,
           "n_evaluations": 1078,
           "n_starts": 10,
+          "objective_value": -1.6942390653894601,
           "p_feasible": 0.8522725839721341,
           "p_optimum": 0.010076100780254673,
           "params": [
@@ -1374,6 +1403,7 @@
           "feasible_gain": 0.42950117014107736,
           "n_evaluations": 2442,
           "n_starts": 12,
+          "objective_value": -1.8477557329916048,
           "p_feasible": 0.9295011701410774,
           "p_optimum": 0.009712951110822229,
           "params": [
@@ -1416,6 +1446,7 @@
           "feasible_gain": 0.4628780727662207,
           "n_evaluations": 3596,
           "n_starts": 12,
+          "objective_value": -1.911512016629721,
           "p_feasible": 0.9628780727662207,
           "p_optimum": 0.010443778324578953,
           "params": [
@@ -1480,6 +1511,7 @@
           "feasible_gain": 0.3524151658254633,
           "n_evaluations": 1082,
           "n_starts": 10,
+          "objective_value": -1.6941215236436513,
           "p_feasible": 0.8524151658254633,
           "p_optimum": 0.008813953660547266,
           "params": [
@@ -1520,6 +1552,7 @@
           "feasible_gain": 0.42059714456711195,
           "n_evaluations": 2508,
           "n_starts": 12,
+          "objective_value": -1.8590824186549795,
           "p_feasible": 0.920597144567112,
           "p_optimum": 0.0081554311369073,
           "params": [
@@ -1562,6 +1595,7 @@
           "feasible_gain": 0.3984575596834298,
           "n_evaluations": 3344,
           "n_starts": 12,
+          "objective_value": -1.8907651558121734,
           "p_feasible": 0.8984575596834298,
           "p_optimum": 0.007058130254544464,
           "params": [
@@ -1626,6 +1660,7 @@
           "feasible_gain": 0.3083226339655535,
           "n_evaluations": 1342,
           "n_starts": 10,
+          "objective_value": -1.6152441308838854,
           "p_feasible": 0.8630101339655535,
           "p_optimum": 0.008108166671076023,
           "params": [
@@ -1666,6 +1701,7 @@
           "feasible_gain": 0.3761601085546905,
           "n_evaluations": 2202,
           "n_starts": 12,
+          "objective_value": -1.7758563812360366,
           "p_feasible": 0.9308476085546905,
           "p_optimum": 0.006877574320047564,
           "params": [
@@ -1708,6 +1744,7 @@
           "feasible_gain": 0.37408906510110085,
           "n_evaluations": 3459,
           "n_starts": 12,
+          "objective_value": -1.805333656653371,
           "p_feasible": 0.9287765651011008,
           "p_optimum": 0.011446409503448562,
           "params": [
@@ -1772,6 +1809,7 @@
           "feasible_gain": 0.2207090778213019,
           "n_evaluations": 1633,
           "n_starts": 10,
+          "objective_value": -1.4896771170185708,
           "p_feasible": 0.9003965778213019,
           "p_optimum": 0.009918965117482364,
           "params": [
@@ -1812,6 +1850,7 @@
           "feasible_gain": 0.26897241488978196,
           "n_evaluations": 2659,
           "n_starts": 12,
+          "objective_value": -1.6639839800391072,
           "p_feasible": 0.948659914889782,
           "p_optimum": 0.009966173216076946,
           "params": [
@@ -1854,6 +1893,7 @@
           "feasible_gain": 0.28893058613979883,
           "n_evaluations": 2979,
           "n_starts": 12,
+          "objective_value": -1.7332178691016185,
           "p_feasible": 0.9686180861397988,
           "p_optimum": 0.010328034638608609,
           "params": [
@@ -1918,6 +1958,7 @@
           "feasible_gain": 0.26852901067985935,
           "n_evaluations": 1842,
           "n_starts": 10,
+          "objective_value": -1.5346576388546684,
           "p_feasible": 0.8857165106798593,
           "p_optimum": 0.007828411484724391,
           "params": [
@@ -1958,6 +1999,7 @@
           "feasible_gain": 0.3267405124449415,
           "n_evaluations": 2080,
           "n_starts": 12,
+          "objective_value": -1.698404414071014,
           "p_feasible": 0.9439280124449415,
           "p_optimum": 0.006756990038813457,
           "params": [
@@ -2000,6 +2042,7 @@
           "feasible_gain": 0.32670811019207346,
           "n_evaluations": 3015,
           "n_starts": 12,
+          "objective_value": -1.6984055116279066,
           "p_feasible": 0.9438956101920735,
           "p_optimum": 0.006757531494261971,
           "params": [
@@ -2064,6 +2107,7 @@
           "feasible_gain": 0.3466414917775632,
           "n_evaluations": 1294,
           "n_starts": 10,
+          "objective_value": -1.7077031629534525,
           "p_feasible": 0.8466414917775632,
           "p_optimum": 0.008488263850072874,
           "params": [
@@ -2104,6 +2148,7 @@
           "feasible_gain": 0.4254795455201481,
           "n_evaluations": 2710,
           "n_starts": 12,
+          "objective_value": -1.866147549361679,
           "p_feasible": 0.9254795455201481,
           "p_optimum": 0.0071027411484173054,
           "params": [
@@ -2146,6 +2191,7 @@
           "feasible_gain": 0.41999739821180904,
           "n_evaluations": 3339,
           "n_starts": 12,
+          "objective_value": -1.9021120730296188,
           "p_feasible": 0.919997398211809,
           "p_optimum": 0.0064818119718482205,
           "params": [
@@ -2210,6 +2256,7 @@
           "feasible_gain": 0.22052124856551303,
           "n_evaluations": 2459,
           "n_starts": 10,
+          "objective_value": -1.4837214175522826,
           "p_feasible": 0.915833748565513,
           "p_optimum": 0.005059098670206425,
           "params": [
@@ -2250,6 +2297,7 @@
           "feasible_gain": 0.26409916988644977,
           "n_evaluations": 2422,
           "n_starts": 12,
+          "objective_value": -1.6478769690090187,
           "p_feasible": 0.9594116698864498,
           "p_optimum": 0.003962591491451535,
           "params": [
@@ -2292,6 +2340,7 @@
           "feasible_gain": 0.27902846172886786,
           "n_evaluations": 3417,
           "n_starts": 12,
+          "objective_value": -1.7104999103405234,
           "p_feasible": 0.9743409617288679,
           "p_optimum": 0.0037380960769880993,
           "params": [
@@ -2356,6 +2405,7 @@
           "feasible_gain": 0.2685521532760269,
           "n_evaluations": 1909,
           "n_starts": 10,
+          "objective_value": -1.535748038969055,
           "p_feasible": 0.8857396532760269,
           "p_optimum": 0.007828941167813287,
           "params": [
@@ -2396,6 +2446,7 @@
           "feasible_gain": 0.3266341385166851,
           "n_evaluations": 2429,
           "n_starts": 12,
+          "objective_value": -1.6995166942231972,
           "p_feasible": 0.9438216385166851,
           "p_optimum": 0.0073097306688751015,
           "params": [
@@ -2438,6 +2489,7 @@
           "feasible_gain": 0.33757986824000474,
           "n_evaluations": 3248,
           "n_starts": 12,
+          "objective_value": -1.7448827027218845,
           "p_feasible": 0.9547673682400047,
           "p_optimum": 0.0058525697271115855,
           "params": [
@@ -2502,6 +2554,7 @@
           "feasible_gain": 0.4132872372045133,
           "n_evaluations": 943,
           "n_starts": 10,
+          "objective_value": -1.9039012902028731,
           "p_feasible": 0.8195372372045133,
           "p_optimum": 0.009443018474130706,
           "params": [
@@ -2542,6 +2595,7 @@
           "feasible_gain": 0.5098947295460352,
           "n_evaluations": 2326,
           "n_starts": 12,
+          "objective_value": -2.0596857923519165,
           "p_feasible": 0.9161447295460352,
           "p_optimum": 0.007799471032497133,
           "params": [
@@ -2584,6 +2638,7 @@
           "feasible_gain": 0.5509933509963632,
           "n_evaluations": 3476,
           "n_starts": 12,
+          "objective_value": -2.1242840508605165,
           "p_feasible": 0.9572433509963632,
           "p_optimum": 0.006798602959319058,
           "params": [
@@ -2648,6 +2703,7 @@
           "feasible_gain": 0.27113362673117114,
           "n_evaluations": 1813,
           "n_starts": 10,
+          "objective_value": -1.5465936982171256,
           "p_feasible": 0.8883211267311711,
           "p_optimum": 0.006020109114407712,
           "params": [
@@ -2688,6 +2744,7 @@
           "feasible_gain": 0.32887631350680224,
           "n_evaluations": 2451,
           "n_starts": 12,
+          "objective_value": -1.706512680960115,
           "p_feasible": 0.9460638135068022,
           "p_optimum": 0.004743200171122395,
           "params": [
@@ -2730,6 +2787,7 @@
           "feasible_gain": 0.3493008911109151,
           "n_evaluations": 3376,
           "n_starts": 12,
+          "objective_value": -1.7649938983689446,
           "p_feasible": 0.9664883911109151,
           "p_optimum": 0.004347775567257443,
           "params": [
@@ -2794,6 +2852,7 @@
           "feasible_gain": 0.42808719753666613,
           "n_evaluations": 984,
           "n_starts": 10,
+          "objective_value": -1.8989760214349591,
           "p_feasible": 0.8499621975366661,
           "p_optimum": 0.009088868683837022,
           "params": [
@@ -2834,6 +2893,7 @@
           "feasible_gain": 0.5122699837404218,
           "n_evaluations": 2407,
           "n_starts": 12,
+          "objective_value": -2.040991002582776,
           "p_feasible": 0.9341449837404218,
           "p_optimum": 0.007494920200856199,
           "params": [
@@ -2876,6 +2936,7 @@
           "feasible_gain": 0.5460139084896267,
           "n_evaluations": 3506,
           "n_starts": 12,
+          "objective_value": -2.0922894473222913,
           "p_feasible": 0.9678889084896267,
           "p_optimum": 0.006318203128495073,
           "params": [
@@ -2925,6 +2986,7 @@
   "layer": "ideal (exact statevector)",
   "median_uniform_p_feasible": 0.59375,
   "n_books": 20,
+  "objective": "expected energy",
   "summary_by_p": {
     "1": {
       "median_best_sample_ratio": 1.0,

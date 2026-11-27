@@ -49,6 +49,7 @@ NOISY_MIN_FRACTION_OF_IDEAL = 0.5
 FAKE_BACKENDS = ("FakeKingston", "FakeFez", "FakeMarrakesh")
 FAKE_TIE_TOLERANCE = 0.05
 OPTIMIZATION_LEVEL = 3
+CVAR_ALPHA = 0.1
 
 
 @dataclass(frozen=True)
@@ -289,6 +290,41 @@ def expected_energy(problem: Problem, params: np.ndarray) -> float:
     return float(simulate(problem, params) @ problem.cost_diagonal)
 
 
+def cvar(problem: Problem, params: np.ndarray, alpha: float = CVAR_ALPHA) -> float:
+    """Conditional value at risk of the normalized energy (secondary analysis).
+
+    CVaR_alpha is the mean energy of the lowest-energy ``alpha`` share of the probability mass
+    (Barkoutsos et al., Quantum 4, 256, 2020); the state on the edge contributes the fraction
+    that fits. ``alpha = 1`` gives the expected energy.
+
+    Parameters
+    ----------
+    problem : Problem
+        The book's normalized Hamiltonian.
+    params : numpy.ndarray
+        ``[gamma_1 .. gamma_p, beta_1 .. beta_p]`` in radians.
+    alpha : float, optional
+        Share of the distribution kept, in ``(0, 1]`` (default 0.1).
+
+    Returns
+    -------
+    float
+        CVaR of the normalized cost (dimensionless, constant term excluded).
+
+    Raises
+    ------
+    ValueError
+        If ``alpha`` is not in ``(0, 1]``.
+    """
+    if not 0 < alpha <= 1:
+        raise ValueError(f"alpha must be in (0, 1], got {alpha}")
+    order = np.argsort(problem.cost_diagonal, kind="stable")
+    probs = simulate(problem, params)[order]
+    before = np.cumsum(probs) - probs  # mass of the lower-energy states already taken
+    take = np.clip(alpha - before, 0.0, probs)  # how much of each state still fits in alpha
+    return float(take @ problem.cost_diagonal[order] / alpha)
+
+
 # --- Circuit ---------------------------------------------------------------------------------
 
 
@@ -374,6 +410,7 @@ def optimize(
     max_iter: int = MAX_ITER,
     seed: int = SEED,
     initial_points: list[np.ndarray] | None = None,
+    cvar_alpha: float | None = None,
 ) -> OptimizationResult:
     """Multi-start COBYLA search of the QAOA angles on the ideal simulator.
 
@@ -391,6 +428,9 @@ def optimize(
         Seed of the random starting points (default 2026).
     initial_points : list of numpy.ndarray, optional
         Extra starting points tried before the random ones (for example the INTERP start).
+    cvar_alpha : float, optional
+        If given, minimize CVaR at this ``alpha`` instead of the expected energy (secondary
+        analysis); ``OptimizationResult.energy`` then holds the CVaR.
 
     Returns
     -------
@@ -412,6 +452,9 @@ def optimize(
     Each start keeps the better of its starting point and COBYLA's final point, so a search
     started from a known point is never worse than that point.
     """
+    def objective(x: np.ndarray) -> float:
+        return expected_energy(problem, x) if cvar_alpha is None else cvar(problem, x, cvar_alpha)
+
     rng = np.random.default_rng(seed)
     given = [np.asarray(x, dtype=float) for x in (initial_points or [])]
     randoms = [
@@ -421,9 +464,9 @@ def optimize(
     finals: list[float] = []
     evaluations = 0
     for position, x0 in enumerate(given + randoms):
-        res = minimize(lambda x: expected_energy(problem, x), x0, method="COBYLA", options={"maxiter": max_iter})
+        res = minimize(objective, x0, method="COBYLA", options={"maxiter": max_iter})
         evaluations += int(res.nfev)
-        candidates = [(expected_energy(problem, res.x), np.asarray(res.x, dtype=float)), (expected_energy(problem, x0), x0)]
+        candidates = [(objective(res.x), np.asarray(res.x, dtype=float)), (objective(x0), x0)]
         energy, params = min(candidates, key=lambda c: c[0])
         finals.append(energy)
         if best is None or energy < best[0]:
@@ -490,7 +533,9 @@ def padded_start(params: np.ndarray) -> np.ndarray:
     return np.concatenate([gammas, [0.0], betas, [0.0]])
 
 
-def optimize_depths(problem: Problem, p_values: tuple[int, ...] = P_VALUES, seed: int = SEED) -> dict[int, OptimizationResult]:
+def optimize_depths(
+    problem: Problem, p_values: tuple[int, ...] = P_VALUES, seed: int = SEED, cvar_alpha: float | None = None
+) -> dict[int, OptimizationResult]:
     """Optimize every depth, also starting from INTERP and from the padded previous angles.
 
     Parameters
@@ -501,6 +546,8 @@ def optimize_depths(problem: Problem, p_values: tuple[int, ...] = P_VALUES, seed
         Consecutive depths, in increasing order (default ``(1, 2, 3)``).
     seed : int, optional
         Seed of the random starting points (default 2026).
+    cvar_alpha : float, optional
+        Minimize CVaR at this ``alpha`` instead of the expected energy (secondary analysis).
 
     Returns
     -------
@@ -514,7 +561,7 @@ def optimize_depths(problem: Problem, p_values: tuple[int, ...] = P_VALUES, seed
     previous: OptimizationResult | None = None
     for p in p_values:
         extra = [interp_start(previous.params), padded_start(previous.params)] if previous is not None else None
-        previous = results[p] = optimize(problem, p, seed=seed, initial_points=extra)
+        previous = results[p] = optimize(problem, p, seed=seed, initial_points=extra, cvar_alpha=cvar_alpha)
     return results
 
 

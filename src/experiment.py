@@ -9,6 +9,12 @@ Run from the repository root::
 
     python -m src.experiment ideal    # writes results/qaoa_ideal.json
     python -m src.experiment noisy    # needs the ideal results; writes results/qaoa_noisy.json
+
+Secondary analysis (decided after seeing the primary result; never replaces it): the same two
+layers with the CVaR objective at alpha = 0.1::
+
+    python -m src.experiment cvar-ideal   # writes results/qaoa_cvar_ideal.json
+    python -m src.experiment cvar-noisy   # writes results/qaoa_cvar_noisy.json
 """
 
 from __future__ import annotations
@@ -24,6 +30,8 @@ from src import order_book, qaoa, qubo
 ROOT = Path(__file__).resolve().parents[1]
 IDEAL_PATH = ROOT / "results" / "qaoa_ideal.json"
 NOISY_PATH = ROOT / "results" / "qaoa_noisy.json"
+CVAR_IDEAL_PATH = ROOT / "results" / "qaoa_cvar_ideal.json"
+CVAR_NOISY_PATH = ROOT / "results" / "qaoa_cvar_noisy.json"
 
 
 def _save(payload: dict, path: Path) -> None:
@@ -55,13 +63,15 @@ def _rule_comparison(book: order_book.Book, decision_value: float) -> dict:
     return out
 
 
-def run_ideal(books: list[order_book.Book]) -> dict:
+def run_ideal(books: list[order_book.Book], cvar_alpha: float | None = None) -> dict:
     """Ideal layer over the QAOA sub-batch.
 
     Parameters
     ----------
     books : list of order_book.Book
         The batch in seed order; the first ``qaoa.N_IDEAL_BOOKS`` are used.
+    cvar_alpha : float, optional
+        Optimize CVaR at this ``alpha`` instead of the expected energy (secondary analysis).
 
     Returns
     -------
@@ -76,7 +86,7 @@ def run_ideal(books: list[order_book.Book]) -> dict:
         # Angles are searched on the exact simulator only (pre-registered); the same angles are
         # reused unchanged by the noisy layer and the hardware run. Each depth also starts from
         # INTERP of the previous one, so the best energy does not get worse with depth.
-        results = qaoa.optimize_depths(problem)
+        results = qaoa.optimize_depths(problem, cvar_alpha=cvar_alpha)
         for p in qaoa.P_VALUES:
             opt = results[p]
             m = qaoa.metrics(problem, qaoa.simulate(problem, opt.params))
@@ -85,7 +95,8 @@ def run_ideal(books: list[order_book.Book]) -> dict:
             by_p[str(p)] = {
                 **m,
                 "params": [float(x) for x in opt.params],
-                "expected_energy": opt.energy,
+                "expected_energy": qaoa.expected_energy(problem, opt.params),
+                "objective_value": opt.energy,
                 "n_evaluations": opt.n_evaluations,
                 "n_starts": opt.n_starts,
                 "winning_start": ("interp", "padded previous")[opt.best_start] if p > 1 and opt.best_start < 2 else "random",
@@ -123,6 +134,8 @@ def run_ideal(books: list[order_book.Book]) -> dict:
                                  hits=int(sum(c["decision_is_optimum"] for c in col)))
     return {
         "layer": "ideal (exact statevector)",
+        "objective": "expected energy" if cvar_alpha is None else f"CVaR, alpha = {cvar_alpha}",
+        "analysis": "primary (pre-registered)" if cvar_alpha is None else "secondary (decided after the primary result)",
         "n_books": len(rows),
         "uniform_p_optimum": 1.0 / 128,
         "median_uniform_p_feasible": float(np.median([r["uniform"]["p_feasible"] for r in rows])),
@@ -187,6 +200,8 @@ def run_noisy(books: list[order_book.Book], ideal: dict, showcase: int) -> dict:
     verdict = qaoa.verdict_noisy([r["p_optimum"] for r in rows], [r["fraction_of_ideal"] for r in rows])
     return {
         "layer": "noisy simulator (Aer with the fake backend's noise model)",
+        "objective": ideal.get("objective", "expected energy"),
+        "analysis": ideal.get("analysis", "primary (pre-registered)"),
         "fake_backend_candidates": summaries,
         "fake_backend_rule": "lowest median CZ error; within 5 %, lowest median readout error",
         "fake_backend": name,
@@ -208,7 +223,7 @@ def main(argv: list[str]) -> int:
     Parameters
     ----------
     argv : list of str
-        ``["ideal"]`` or ``["noisy"]``.
+        ``["ideal"]``, ``["noisy"]``, ``["cvar-ideal"]`` or ``["cvar-noisy"]``.
 
     Returns
     -------
@@ -216,13 +231,19 @@ def main(argv: list[str]) -> int:
         Exit status.
     """
     books = order_book.sample_books(order_book.build_context())
+    showcase = order_book.load_results()["showcase"]["index"]
     if argv[:1] == ["ideal"]:
         payload = run_ideal(books)
         _save(payload, IDEAL_PATH)
     elif argv[:1] == ["noisy"]:
-        showcase = order_book.load_results()["showcase"]["index"]
         payload = run_noisy(books, load(IDEAL_PATH), showcase)
         _save(payload, NOISY_PATH)
+    elif argv[:1] == ["cvar-ideal"]:
+        payload = run_ideal(books, cvar_alpha=qaoa.CVAR_ALPHA)
+        _save(payload, CVAR_IDEAL_PATH)
+    elif argv[:1] == ["cvar-noisy"]:
+        payload = run_noisy(books, load(CVAR_IDEAL_PATH), showcase)
+        _save(payload, CVAR_NOISY_PATH)
     else:
         print(__doc__)
         return 2
