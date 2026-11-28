@@ -13,7 +13,9 @@ import statistics
 import subprocess
 from pathlib import Path
 
+import matplotlib
 import matplotlib.image as mpimg
+import matplotlib.text
 import numpy as np
 import pytest
 
@@ -58,6 +60,28 @@ def test_qaoa_versus_random_uses_the_official_ideal_p1_books() -> None:
     assert d["median_uniform_p_feasible"] == ideal["median_uniform_p_feasible"]
     assert d["median_p_optimum"] == pytest.approx(statistics.median(d["p_optimum"]))
     assert len(books) == qaoa.N_IDEAL_BOOKS
+
+
+def test_qaoa_versus_random_says_how_qaoa_fits_the_overtime() -> None:
+    # The block counts are derived once, in results/demo_plan.json (src/demo.py, tested there).
+    s = _result("demo_plan")["summary"]
+    d = figures.qaoa_vs_random_data()
+    assert d["median_mean_blocks"] == s["qaoa_median_mean_blocks"]
+    assert d["uniform_median_mean_blocks"] == s["uniform_median_mean_blocks"]
+    assert d["max_decision_blocks"] == s["qaoa_max_decision_blocks"]
+    assert d["capacity_blocks"] == _result("demo_plan")["capacity_blocks"]
+
+
+def test_qaoa_versus_random_figure_prints_the_block_counts() -> None:
+    from scripts import make_figures
+
+    d = figures.qaoa_vs_random_data()
+    for fmt in make_figures.FORMATS:
+        fig = make_figures.fig2_qaoa_vs_random(fmt)
+        text = " ".join(" ".join(t.get_text().split()) for t in fig.findobj(matplotlib.text.Text))  # undo wrapping
+        assert f"{d['median_mean_blocks']:.1f} blocks" in text and f"{d['uniform_median_mean_blocks']:.1f}" in text
+        assert f"{d['max_decision_blocks']} of the {d['capacity_blocks']} blocks" in text
+        make_figures.plt.close(fig)
 
 
 # --- 3. Rules and QAOA against the optimum -------------------------------------------------------

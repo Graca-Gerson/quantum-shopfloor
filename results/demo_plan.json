@@ -129,6 +129,7 @@
     "qaoa_ideal_p1": {
       "blocks_used": 3,
       "expected_loss": 7.488550030740983,
+      "p_decision": 0.015909252304810884,
       "p_feasible": 0.9196394657054189,
       "p_optimum": 0.005246274068144147,
       "selection": [
@@ -162,10 +163,13 @@
     "greedy_mean_gap_pct": 0.5622823933615236,
     "n_books": 200,
     "n_qaoa_books": 20,
+    "qaoa_max_decision_blocks": 4,
+    "qaoa_median_mean_blocks": 5.705682458544174,
     "qaoa_median_p_feasible": 0.8848149820386438,
     "qaoa_median_p_optimum": 0.007828676326268838,
     "registered_mae_days": 1.625361596009975,
     "two_qubit_gates_p1": 194,
+    "uniform_median_mean_blocks": 7.75,
     "uniform_median_p_feasible": 0.59375,
     "uniform_p_optimum": 0.0078125
   }

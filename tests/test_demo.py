@@ -10,6 +10,7 @@ from __future__ import annotations
 import itertools
 import json
 import re
+import statistics
 from pathlib import Path
 
 import numpy as np
@@ -97,6 +98,42 @@ def test_qaoa_plan_is_the_pre_registered_ideal_p1_decision(plan) -> None:
     assert qaoa_plan["value"] == pytest.approx(p1["decision_value"])
     assert qaoa_plan["p_optimum"] == pytest.approx(p1["p_optimum"])
     assert qaoa_plan["p_feasible"] == pytest.approx(p1["p_feasible"])
+
+
+def test_resimulated_distributions_reproduce_the_official_ideal_metrics() -> None:
+    # The block counts below come from simulating the stored p = 1 angles again; the simulation
+    # must give back what the official run recorded, or the counts would describe another run.
+    entries = list(demo.ideal_p1_distributions())
+    assert [e["index"] for e in entries] == [b["index"] for b in _result("qaoa_ideal")["books"]]
+    for e in entries:
+        m = qaoa.metrics(e["problem"], e["probabilities"])
+        assert m["decision"] == e["stored"]["decision"], e["index"]
+        assert m["p_optimum"] == pytest.approx(e["stored"]["p_optimum"], rel=1e-9), e["index"]
+        assert m["p_feasible"] == pytest.approx(e["stored"]["p_feasible"], rel=1e-9), e["index"]
+
+
+def test_qaoa_plan_carries_the_probability_of_its_own_allocation(plan) -> None:
+    e = next(e for e in demo.ideal_p1_distributions() if e["index"] == plan["book_index"])
+    marginal = qaoa.decision_marginals(e["problem"], e["probabilities"])
+    qaoa_plan = plan["plans"]["qaoa_ideal_p1"]
+    decision = sum(bit << i for i, bit in enumerate(qaoa_plan["selection"]))  # bit i = order i
+    assert qaoa_plan["p_decision"] == pytest.approx(float(marginal[decision]))
+    assert qaoa_plan["p_decision"] == pytest.approx(float(marginal[e["problem"].feasible].max()))  # the mode
+
+
+def test_qaoa_fits_the_overtime_by_asking_for_fewer_blocks(plan, batch) -> None:
+    s, entries = plan["summary"], list(demo.ideal_p1_distributions())
+    asked = [qaoa.mean_blocks(e["problem"], e["probabilities"]) for e in entries]
+    chance = [e["book"].orders["blocks"].sum() / 2 for e in entries]  # each order is in half the allocations
+    assert s["qaoa_median_mean_blocks"] == pytest.approx(statistics.median(asked))
+    assert s["uniform_median_mean_blocks"] == pytest.approx(statistics.median(chance))
+    assert all(q < u for q, u in zip(asked, chance, strict=True))  # in every book, not only at the median
+    # The blocks of each decision, read from the stored decisions alone (no simulation involved).
+    used = [
+        int(np.array(b["by_p"]["1"]["decision"]) @ batch[b["index"]].orders["blocks"].to_numpy())
+        for b in _result("qaoa_ideal")["books"]
+    ]
+    assert s["qaoa_max_decision_blocks"] == max(used) < plan["capacity_blocks"]
 
 
 def test_random_plan_matches_the_uniform_baseline_of_the_ideal_results(plan) -> None:
@@ -242,6 +279,26 @@ def test_display_values_quote_the_measured_numbers(plan) -> None:
     assert v["cvar_p"] == str(cvar["p"]) == "3"
     assert v["n_allocations"] == str(2 ** len(plan["orders"])) == "128"
     assert v["capacity_hours"] == str(plan["capacity_blocks"] * plan["block_hours"])
+
+
+def test_display_values_say_how_qaoa_fits_the_overtime(plan) -> None:
+    v, s = demo.display_values(plan), plan["summary"]
+    qaoa_plan = plan["plans"]["qaoa_ideal_p1"]
+    assert v["qaoa_blocks_used"] == str(qaoa_plan["blocks_used"]) == "3"
+    assert v["qaoa_idle_blocks"] == str(plan["capacity_blocks"] - qaoa_plan["blocks_used"]) == "5"
+    assert v["qaoa_p_decision"] == demo.fmt_pct(qaoa_plan["p_decision"], 1) == "1,6%"
+    assert v["qaoa_median_mean_blocks"] == demo.fmt_num(s["qaoa_median_mean_blocks"], 1) == "5,7"
+    assert v["uniform_median_mean_blocks"] == demo.fmt_num(s["uniform_median_mean_blocks"], 1) == "7,8"
+    assert v["qaoa_max_decision_blocks"] == str(s["qaoa_max_decision_blocks"]) == "4"
+
+
+def test_texts_say_how_qaoa_fits_the_overtime(labels) -> None:
+    # Without these, 0,88 against 0,59 reads as skill: it is mostly asking for fewer blocks.
+    note = labels["scene2"]["qaoa_note"]
+    assert "{qaoa_idle_blocks}" in note and "{qaoa_p_decision}" in note
+    body = labels["scene3"]["lesson1_body"]
+    for key in ("{qaoa_median_mean_blocks}", "{uniform_median_mean_blocks}", "{qaoa_max_decision_blocks}"):
+        assert key in body, key
 
 
 def test_cards_list_the_plans_with_their_orders_and_losses(plan, labels) -> None:

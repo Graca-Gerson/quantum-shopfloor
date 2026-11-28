@@ -62,9 +62,13 @@ def qaoa_vs_random_data() -> dict:
     dict
         Lists over the 20 books (``p_optimum``, ``p_feasible``, ``uniform_p_feasible``), the
         medians reported in the results, ``uniform_p_optimum``, ``n_books``, ``chosen_p`` and
-        ``n_orders`` (decisions per book, so chance is one in 2^n_orders).
+        ``n_orders`` (decisions per book, so chance is one in 2^n_orders). How QAOA fits the
+        overtime, from ``results/demo_plan.json`` (derived and tested in :mod:`src.demo`):
+        ``median_mean_blocks`` (blocks a sample asks for, median over the books),
+        ``uniform_median_mean_blocks`` (the same for random guessing), ``max_decision_blocks``
+        (most blocks any book's decision uses) and ``capacity_blocks``.
     """
-    ideal = _read("qaoa_ideal")
+    ideal, plan = _read("qaoa_ideal"), _read("demo_plan")
     p1 = [b["by_p"]["1"] for b in ideal["books"]]
     summary = ideal["summary_by_p"]["1"]
     return {
@@ -78,6 +82,10 @@ def qaoa_vs_random_data() -> dict:
         "n_books": ideal["n_books"],
         "chosen_p": ideal["chosen_p"],
         "n_orders": order_book.N_ORDERS_IN_BOOK,
+        "median_mean_blocks": plan["summary"]["qaoa_median_mean_blocks"],
+        "uniform_median_mean_blocks": plan["summary"]["uniform_median_mean_blocks"],
+        "max_decision_blocks": plan["summary"]["qaoa_max_decision_blocks"],
+        "capacity_blocks": plan["capacity_blocks"],
     }
 
 

@@ -211,7 +211,9 @@ def fig2_qaoa_vs_random(fmt: str) -> Figure:
         "number mark the median.",
         "P(feasible): probability of an allocation that fits the overtime. P(optimum): probability of the best "
         f"allocation. Random guessing finds the optimum with probability 1/2^{d['n_orders']}, the same value in all "
-        f"{d['n_books']} books.",
+        f"{d['n_books']} books. QAOA fits more often by asking for less: {d['median_mean_blocks']:.1f} blocks per "
+        f"sample against {d['uniform_median_mean_blocks']:.1f} for random guessing (medians), and its most probable "
+        f"fitting plan never uses more than {d['max_decision_blocks']} of the {d['capacity_blocks']} blocks.",
     )
     rows = [(f"QAOA, p = {d['chosen_p']}", COLOR["qaoa"]), ("Random guessing", COLOR["reference"])]
     _strip(
@@ -223,7 +225,7 @@ def fig2_qaoa_vs_random(fmt: str) -> Figure:
         (0, 1.08),
         size["sub"],
     )
-    _panel_title(feas, "P(feasible): it learns the capacity rule", size["sub"])
+    _panel_title(feas, "P(feasible): it fits by asking for fewer blocks", size["sub"])
     uniform = [d["uniform_p_optimum"]] * len(d["p_optimum"])
     _strip(
         opt,

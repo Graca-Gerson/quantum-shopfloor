@@ -9,6 +9,8 @@ to ``results/demo_plan.json``, so a number on screen can always be traced to a r
   same batch results;
 - the QAOA plan is the pre-registered ideal-layer decision at the chosen depth p = 1 (the most
   probable allocation that fits the overtime), from ``results/qaoa_ideal.json``;
+- how QAOA fits the overtime (the probability of that allocation, the blocks it asks for) comes
+  from simulating the stored angles again, a run a test checks against the recorded metrics;
 - the random plan averages over every allocation that fits the overtime;
 - the batch and method summaries are copied from the result files, not recomputed.
 
@@ -20,13 +22,14 @@ from __future__ import annotations
 import itertools
 import json
 import math
+import statistics
 from collections.abc import Iterator
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from src import data, order_book, qaoa
+from src import data, order_book, qaoa, qubo
 
 ROOT = Path(__file__).resolve().parents[1]
 PLAN_PATH = "results/demo_plan.json"
@@ -102,6 +105,43 @@ def random_plan(book: order_book.Book) -> dict:
     }
 
 
+def ideal_p1_distributions() -> Iterator[dict]:
+    """Simulate again the official ideal run at the chosen depth, book by book, from its stored angles.
+
+    Yields
+    ------
+    dict
+        ``index`` (book index in the batch), ``book``, ``problem`` (:func:`src.qaoa.prepare`),
+        ``probabilities`` (exact, indexed by basis state) and ``stored`` (the recorded metrics of
+        that book at the chosen depth, from ``results/qaoa_ideal.json``).
+
+    Notes
+    -----
+    The result file keeps the metrics the plan pre-registered, not the whole distribution. The
+    angles are stored, and the ideal simulator is exact and seed-free, so the distribution is
+    recovered without running anything new; a test checks it gives back the recorded P(optimum),
+    P(feasible) and decision of every book.
+    """
+    ideal = _read("qaoa_ideal")
+    depth = str(ideal["chosen_p"])
+    books = order_book.sample_books(order_book.build_context(), n_books=max(b["index"] for b in ideal["books"]) + 1)
+    for entry in ideal["books"]:
+        book = books[entry["index"]]
+        problem = qaoa.prepare(qubo.from_book(book))
+        stored = entry["by_p"][depth]
+        yield {
+            "index": entry["index"],
+            "book": book,
+            "problem": problem,
+            "probabilities": qaoa.simulate(problem, np.asarray(stored["params"], dtype=float)),
+            "stored": stored,
+        }
+
+
+def _decision_index(selection) -> int:
+    return sum(int(bit) << i for i, bit in enumerate(selection))  # bit i = order i, as in src.qubo
+
+
 def _plan(book: order_book.Book, selection, **extra) -> dict:
     selection = [int(x) for x in selection]
     blocks = book.orders["blocks"].to_numpy()
@@ -140,12 +180,27 @@ def build_plan() -> dict:
     book = order_book.sample_books(order_book.build_context(), n_books=index + 1)[index]
     orders = book.orders
 
+    # How QAOA reaches its P(feasible): the blocks each measured allocation asks for, against
+    # random guessing (half of each book's blocks), and the blocks of each decision.
+    runs = list(ideal_p1_distributions())
+    asked = [qaoa.mean_blocks(r["problem"], r["probabilities"]) for r in runs]
+    chance = [float(r["book"].orders["blocks"].sum()) / 2 for r in runs]
+    decision_blocks = [int(r["book"].orders["blocks"].to_numpy() @ np.array(r["stored"]["decision"])) for r in runs]
+
     # Look the book up by its index, not by its position in the list.
-    p1 = next(b for b in ideal["books"] if b["index"] == index)["by_p"][str(ideal["chosen_p"])]
+    run = next(r for r in runs if r["index"] == index)
+    p1 = run["stored"]
+    marginal = qaoa.decision_marginals(run["problem"], run["probabilities"])
     plans = {
         "earliest_due_date": _plan(book, order_book.earliest_due_date(book).selection),
         "greedy_value_per_block": _plan(book, order_book.greedy_value_per_block(book).selection),
-        "qaoa_ideal_p1": _plan(book, p1["decision"], p_optimum=p1["p_optimum"], p_feasible=p1["p_feasible"]),
+        "qaoa_ideal_p1": _plan(
+            book,
+            p1["decision"],
+            p_optimum=p1["p_optimum"],
+            p_feasible=p1["p_feasible"],
+            p_decision=float(marginal[_decision_index(p1["decision"])]),
+        ),
         "random": random_plan(book),
         "optimum": _plan(book, order_book.optimum(book).selection),
     }
@@ -189,6 +244,9 @@ def build_plan() -> dict:
             "cvar_p": cvar_noisy["p"],
             "n_qaoa_books": ideal["n_books"],
             "chosen_p": ideal["chosen_p"],
+            "qaoa_median_mean_blocks": statistics.median(asked),
+            "uniform_median_mean_blocks": statistics.median(chance),
+            "qaoa_max_decision_blocks": max(decision_blocks),
             "forecast_mae_days": forecast["gradient_boosting"]["mae_days"],
             "registered_mae_days": forecast["registered_lead_time"]["mae_days"],
         },
@@ -377,6 +435,12 @@ def display_values(plan: dict) -> dict[str, str]:
         "greedy_hit_rate": fmt_pct(s["greedy_hit_rate"], 1),
         "edd_miss_rate": fmt_pct(s["edd_miss_rate"], 1),
         "edd_hit_rate": fmt_pct(1.0 - s["edd_miss_rate"], 1),
+        "qaoa_blocks_used": str(plans["qaoa_ideal_p1"]["blocks_used"]),
+        "qaoa_idle_blocks": str(plan["capacity_blocks"] - plans["qaoa_ideal_p1"]["blocks_used"]),
+        "qaoa_p_decision": fmt_pct(plans["qaoa_ideal_p1"]["p_decision"], 1),
+        "qaoa_median_mean_blocks": fmt_num(s["qaoa_median_mean_blocks"], 1),
+        "uniform_median_mean_blocks": fmt_num(s["uniform_median_mean_blocks"], 1),
+        "qaoa_max_decision_blocks": str(s["qaoa_max_decision_blocks"]),
     }
 
 

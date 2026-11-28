@@ -177,6 +177,18 @@ def test_decision_ignores_a_more_probable_infeasible_allocation(toy) -> None:
     assert m["p_feasible"] == pytest.approx(0.3)
 
 
+def test_mean_blocks_of_the_uniform_distribution_is_half_of_all_blocks(toy) -> None:
+    # Each order is in half of the allocations, so random guessing asks for half the blocks.
+    assert qaoa.mean_blocks(toy, np.full(2048, 1 / 2048)) == pytest.approx(toy.model.blocks.sum() / 2)
+
+
+def test_mean_blocks_counts_only_the_decision_bits(toy) -> None:
+    decision = 0b0000101  # orders 0 and 2
+    probs = np.zeros(2048)
+    probs[decision + (0b1011 << toy.model.n_decision)] = 1.0  # slack bits set: they ask for no block
+    assert qaoa.mean_blocks(toy, probs) == pytest.approx(toy.model.blocks[0] + toy.model.blocks[2])
+
+
 def test_counts_are_read_in_qubit_order(toy) -> None:
     bits = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]  # only qubit 0 is 1
     probs = qaoa.counts_to_probabilities({qubo.bits_to_bitstring(bits): 30, "0" * 11: 10}, n_qubits=11)

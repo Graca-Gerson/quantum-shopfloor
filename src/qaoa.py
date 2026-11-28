@@ -650,6 +650,32 @@ def metrics(
     }
 
 
+def mean_blocks(problem: Problem, probabilities: np.ndarray) -> float:
+    """Compute how many overtime blocks a measured allocation asks for on average, fitting or not.
+
+    Parameters
+    ----------
+    problem : Problem
+        The book.
+    probabilities : numpy.ndarray
+        Probabilities (or measured frequencies) indexed by basis state.
+
+    Returns
+    -------
+    float
+        ``sum_d P(d) * (b . d)`` over the ``2**n_decision`` decision vectors ``d`` (slack bits
+        summed out, since they ask for no block). Uniform guessing gives half of ``sum_i b_i``.
+
+    Notes
+    -----
+    It shows how P(feasible) rises: a distribution that leans to allocations asking for fewer
+    blocks fits the capacity more often without placing more weight on the valuable orders.
+    """
+    n = problem.model.n_decision
+    decisions = (np.arange(2**n)[:, None] >> np.arange(n)[None, :]) & 1  # bit i = order i
+    return float(decision_marginals(problem, probabilities) @ (decisions @ problem.model.blocks))
+
+
 def uniform_baseline(problem: Problem) -> dict:
     """Metrics of uniform random guessing over the decisions.
 
