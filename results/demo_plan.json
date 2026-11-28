@@ -1,0 +1,176 @@
+{
+  "block_hours": 2,
+  "book_index": 1,
+  "capacity_blocks": 8,
+  "loss_without_overtime": 7.545207254537017,
+  "orders": [
+    {
+      "blocks": 2,
+      "customer_tier": "A",
+      "days_to_due": 1,
+      "delay_cost": 10.0,
+      "family": "housings",
+      "order_id": "OP-01841",
+      "risk_with": 0.1368421052631579,
+      "risk_without": 0.4052631578947368,
+      "value": 2.684210526315789
+    },
+    {
+      "blocks": 3,
+      "customer_tier": "C",
+      "days_to_due": 6,
+      "delay_cost": 2.0,
+      "family": "assemblies",
+      "order_id": "OP-01847",
+      "risk_with": 0.0028328611898017,
+      "risk_without": 0.031161473087818695,
+      "value": 0.05665722379603399
+    },
+    {
+      "blocks": 1,
+      "customer_tier": "C",
+      "days_to_due": 6,
+      "delay_cost": 2.0,
+      "family": "brackets",
+      "order_id": "OP-01869",
+      "risk_with": 0.014164305949008499,
+      "risk_without": 0.028328611898016998,
+      "value": 0.028328611898016998
+    },
+    {
+      "blocks": 2,
+      "customer_tier": "B",
+      "days_to_due": 9,
+      "delay_cost": 5.0,
+      "family": "housings",
+      "order_id": "OP-01874",
+      "risk_with": 0.08707865168539326,
+      "risk_without": 0.2640449438202247,
+      "value": 0.8848314606741572
+    },
+    {
+      "blocks": 2,
+      "customer_tier": "A",
+      "days_to_due": 8,
+      "delay_cost": 10.0,
+      "family": "shafts",
+      "order_id": "OP-01876",
+      "risk_with": 0.05056179775280899,
+      "risk_without": 0.1601123595505618,
+      "value": 1.0955056179775282
+    },
+    {
+      "blocks": 2,
+      "customer_tier": "C",
+      "days_to_due": 11,
+      "delay_cost": 2.0,
+      "family": "brackets",
+      "order_id": "OP-01881",
+      "risk_with": 0.011235955056179775,
+      "risk_without": 0.05056179775280899,
+      "value": 0.07865168539325842
+    },
+    {
+      "blocks": 2,
+      "customer_tier": "B",
+      "days_to_due": 11,
+      "delay_cost": 5.0,
+      "family": "housings",
+      "order_id": "OP-01882",
+      "risk_with": 0.016853932584269662,
+      "risk_without": 0.0702247191011236,
+      "value": 0.2668539325842697
+    }
+  ],
+  "plan_date": "2026-09-22",
+  "plans": {
+    "earliest_due_date": {
+      "blocks_used": 8,
+      "expected_loss": 3.680505274549649,
+      "selection": [
+        1,
+        1,
+        1,
+        0,
+        1,
+        0,
+        0
+      ],
+      "value": 3.8647019799873683
+    },
+    "greedy_value_per_block": {
+      "blocks_used": 8,
+      "expected_loss": 2.6138057169852726,
+      "selection": [
+        1,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1
+      ],
+      "value": 4.931401537551744
+    },
+    "optimum": {
+      "blocks_used": 8,
+      "expected_loss": 2.6138057169852726,
+      "selection": [
+        1,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1
+      ],
+      "value": 4.931401537551744
+    },
+    "qaoa_ideal_p1": {
+      "blocks_used": 3,
+      "expected_loss": 7.488550030740983,
+      "p_decision": 0.015909252304810884,
+      "p_feasible": 0.9196394657054189,
+      "p_optimum": 0.005246274068144147,
+      "selection": [
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "value": 0.05665722379603399
+    },
+    "random": {
+      "expected_loss": 5.484929177152636,
+      "n_allocations": 128,
+      "n_fitting": 89,
+      "uniform_p_feasible": 0.6953125,
+      "uniform_p_optimum": 0.0078125
+    }
+  },
+  "summary": {
+    "chosen_p": 1,
+    "cvar_p": 3,
+    "cvar_two_qubit_gates": 666,
+    "depth_p1": 300,
+    "edd_miss_rate": 0.855,
+    "fake_backend": "FakeKingston",
+    "forecast_mae_days": 1.0134952433080826,
+    "greedy_hit_rate": 0.885,
+    "greedy_mean_gap_pct": 0.5622823933615236,
+    "n_books": 200,
+    "n_qaoa_books": 20,
+    "qaoa_max_decision_blocks": 4,
+    "qaoa_median_mean_blocks": 5.705682458544174,
+    "qaoa_median_p_feasible": 0.8848149820386438,
+    "qaoa_median_p_optimum": 0.007828676326268838,
+    "registered_mae_days": 1.625361596009975,
+    "two_qubit_gates_p1": 194,
+    "uniform_median_mean_blocks": 7.75,
+    "uniform_median_p_feasible": 0.59375,
+    "uniform_p_optimum": 0.0078125
+  }
+}

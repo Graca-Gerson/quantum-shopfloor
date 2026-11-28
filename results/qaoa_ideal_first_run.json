@@ -1,0 +1,2854 @@
+{
+  "books": [
+    {
+      "by_p": {
+        "1": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.4167352030937589,
+          "decision_value": 1.3778409090909092,
+          "expected_energy": -1.9183891420528563,
+          "feasible_gain": 0.4101386494442726,
+          "n_evaluations": 1395,
+          "p_feasible": 0.8085761494442726,
+          "p_optimum": 0.007840247440172202,
+          "params": [
+            0.44169578751383864,
+            2.768574062600342
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 3.306274341265373
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 3.306274341265373
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 3.306274341265373
+            }
+          }
+        },
+        "2": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.04672763542160994,
+          "decision_value": 0.1544943820224719,
+          "expected_energy": -2.099738704864358,
+          "feasible_gain": 0.4805167363587233,
+          "n_evaluations": 2246,
+          "p_feasible": 0.8789542363587233,
+          "p_optimum": 0.0026050583209976295,
+          "params": [
+            0.28637039073293447,
+            1.1010420631587625,
+            1.1604778517298577,
+            1.7530192046226527
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 3.306274341265373
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 3.306274341265373
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 3.306274341265373
+            }
+          }
+        },
+        "3": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.4167352030937589,
+          "decision_value": 1.3778409090909092,
+          "expected_energy": -1.921577993924116,
+          "feasible_gain": 0.4128408175937689,
+          "n_evaluations": 2824,
+          "p_feasible": 0.8112783175937689,
+          "p_optimum": 0.007460327447109892,
+          "params": [
+            0.44112422923311745,
+            3.7596022468822676,
+            2.4401394907842304,
+            1.197314671686779,
+            0.0008616358878184623,
+            1.549776006472703
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 3.306274341265373
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 3.306274341265373
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 3.306274341265373
+            }
+          }
+        }
+      },
+      "hamiltonian_scale": 117.23030815974563,
+      "index": 0,
+      "optimum": [
+        1,
+        0,
+        1,
+        0,
+        1,
+        0,
+        1
+      ],
+      "optimum_value": 3.306274341265373,
+      "uniform": {
+        "p_feasible": 0.3984375,
+        "p_optimum": 0.0078125
+      }
+    },
+    {
+      "by_p": {
+        "1": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.011489071284217948,
+          "decision_value": 0.05665722379603399,
+          "expected_energy": -1.463397973845633,
+          "feasible_gain": 0.22432472827966865,
+          "n_evaluations": 2646,
+          "p_feasible": 0.9196372282796687,
+          "p_optimum": 0.005246386226323927,
+          "params": [
+            0.434251084194769,
+            2.832879875266507
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 3.8647019799873683
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 4.931401537551745
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 4.931401537551745
+            }
+          }
+        },
+        "2": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.011489071284217948,
+          "decision_value": 0.05665722379603399,
+          "expected_energy": -1.6356617629823749,
+          "feasible_gain": 0.2508748295601865,
+          "n_evaluations": 2494,
+          "p_feasible": 0.9461873295601865,
+          "p_optimum": 0.0061149458477971555,
+          "params": [
+            0.3223880570823979,
+            1.697601938311962,
+            1.2182537021793927,
+            1.7364654428544404
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 3.8647019799873683
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 4.931401537551745
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 4.931401537551745
+            }
+          }
+        },
+        "3": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.011489071284217948,
+          "decision_value": 0.05665722379603399,
+          "expected_energy": -1.4820023826549176,
+          "feasible_gain": 0.25382428695635817,
+          "n_evaluations": 2928,
+          "p_feasible": 0.9491367869563582,
+          "p_optimum": 0.0037395392888630984,
+          "params": [
+            0.4817512439205555,
+            3.0338537951620888,
+            2.7042219232799782,
+            1.2533625140757494,
+            -0.0730088333289923,
+            1.5568421826578631
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 3.8647019799873683
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 4.931401537551745
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 4.931401537551745
+            }
+          }
+        }
+      },
+      "hamiltonian_scale": 67.25451557403551,
+      "index": 1,
+      "optimum": [
+        1,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1
+      ],
+      "optimum_value": 4.931401537551745,
+      "uniform": {
+        "p_feasible": 0.6953125,
+        "p_optimum": 0.0078125
+      }
+    },
+    {
+      "by_p": {
+        "1": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.0014533578281281895,
+          "decision_value": 0.005633802816901409,
+          "expected_energy": -1.6171902175079027,
+          "feasible_gain": 0.30855159504243435,
+          "n_evaluations": 1496,
+          "p_feasible": 0.8632390950424343,
+          "p_optimum": 0.00600428586805158,
+          "params": [
+            0.4300354074026974,
+            2.7995455214192306
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 3.8764044943820224
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 3.8764044943820224
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 3.8764044943820224
+            }
+          }
+        },
+        "2": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.0014533578281281895,
+          "decision_value": 0.005633802816901409,
+          "expected_energy": -1.7696401924540566,
+          "feasible_gain": 0.3722114409748235,
+          "n_evaluations": 2290,
+          "p_feasible": 0.9268989409748235,
+          "p_optimum": 0.0019092941487010096,
+          "params": [
+            0.3000487391005618,
+            1.2906602317532698,
+            1.191792772354762,
+            1.7417339585346645
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 3.8764044943820224
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 3.8764044943820224
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 3.8764044943820224
+            }
+          }
+        },
+        "3": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.0014533578281281895,
+          "decision_value": 0.005633802816901409,
+          "expected_energy": -1.6509362507217953,
+          "feasible_gain": 0.3404401345104032,
+          "n_evaluations": 2729,
+          "p_feasible": 0.8951276345104032,
+          "p_optimum": 0.00513582766490135,
+          "params": [
+            0.4475766658804872,
+            3.193495470833758,
+            3.481643509408311,
+            1.2211623532730909,
+            -0.08675243044366353,
+            1.548212654602008
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 3.8764044943820224
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 3.8764044943820224
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 3.8764044943820224
+            }
+          }
+        }
+      },
+      "hamiltonian_scale": 70.54859313182465,
+      "index": 2,
+      "optimum": [
+        0,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0
+      ],
+      "optimum_value": 3.8764044943820224,
+      "uniform": {
+        "p_feasible": 0.5546875,
+        "p_optimum": 0.0078125
+      }
+    },
+    {
+      "by_p": {
+        "1": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            1,
+            1,
+            1,
+            0,
+            1,
+            1
+          ],
+          "decision_is_optimum": true,
+          "decision_ratio": 1.0,
+          "decision_value": 4.6381368867825294,
+          "expected_energy": -0.04715589539894838,
+          "feasible_gain": -0.018739719909611985,
+          "n_evaluations": 2123,
+          "p_feasible": 0.739072780090388,
+          "p_optimum": 0.033862855124757445,
+          "params": [
+            5.243322137752616,
+            0.7582089676239088
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": true,
+              "value": 3.8010582350971363
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": true,
+              "value": 4.6381368867825294
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": true,
+              "value": 4.6381368867825294
+            }
+          }
+        },
+        "2": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.02119700412933991,
+          "decision_value": 0.09831460674157302,
+          "expected_energy": -1.5699735906233536,
+          "feasible_gain": 0.20299087691053297,
+          "n_evaluations": 2420,
+          "p_feasible": 0.960803376910533,
+          "p_optimum": 0.0029997119999131926,
+          "params": [
+            0.3172019322318086,
+            1.4115976656773943,
+            1.2422860192252891,
+            1.6859755278120705
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 3.8010582350971363
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 4.6381368867825294
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 4.6381368867825294
+            }
+          }
+        },
+        "3": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.8014267571855916,
+          "decision_value": 3.717127004556998,
+          "expected_energy": -1.5565143794674066,
+          "feasible_gain": 0.17977761859821095,
+          "n_evaluations": 2472,
+          "p_feasible": 0.937590118598211,
+          "p_optimum": 0.004128029177165928,
+          "params": [
+            0.3245450165898998,
+            2.310503031443439,
+            3.548730212188888,
+            1.2506913490381233,
+            0.14594038668295278,
+            1.5271928034195703
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 3.8010582350971363
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 4.6381368867825294
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 4.6381368867825294
+            }
+          }
+        }
+      },
+      "hamiltonian_scale": 52.162764181574104,
+      "index": 3,
+      "optimum": [
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1
+      ],
+      "optimum_value": 4.6381368867825294,
+      "uniform": {
+        "p_feasible": 0.7578125,
+        "p_optimum": 0.0078125
+      }
+    },
+    {
+      "by_p": {
+        "1": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.3337521708966887,
+          "decision_value": 1.935028248587571,
+          "expected_energy": -1.6121514159869428,
+          "feasible_gain": 0.3136050064166158,
+          "n_evaluations": 1744,
+          "p_feasible": 0.8839175064166158,
+          "p_optimum": 0.00649912618182012,
+          "params": [
+            0.45398962345072186,
+            2.8076846774019897
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 5.797799736818938
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 5.797799736818938
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 5.797799736818938
+            }
+          }
+        },
+        "2": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.02325562571916892,
+          "decision_value": 0.1348314606741573,
+          "expected_energy": -1.7777362007409647,
+          "feasible_gain": 0.37038906323853416,
+          "n_evaluations": 2334,
+          "p_feasible": 0.9407015632385342,
+          "p_optimum": 0.003330537878882688,
+          "params": [
+            0.3133601940677978,
+            1.3360654381105534,
+            1.1939895836424894,
+            1.731990627803824
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 5.797799736818938
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 5.797799736818938
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 5.797799736818938
+            }
+          }
+        },
+        "3": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.5372388959394168,
+          "decision_value": 3.114803529486447,
+          "expected_energy": -1.6420655133314175,
+          "feasible_gain": 0.3299538419905773,
+          "n_evaluations": 2701,
+          "p_feasible": 0.9002663419905773,
+          "p_optimum": 0.005954472516893309,
+          "params": [
+            0.4659267838619749,
+            2.8408898913293013,
+            3.470907007501411,
+            1.2266111676788278,
+            -0.11767453362790233,
+            1.5532678514007394
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 5.797799736818938
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 5.797799736818938
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 5.797799736818938
+            }
+          }
+        }
+      },
+      "hamiltonian_scale": 109.35812930059762,
+      "index": 4,
+      "optimum": [
+        0,
+        1,
+        1,
+        1,
+        0,
+        0,
+        1
+      ],
+      "optimum_value": 5.797799736818938,
+      "uniform": {
+        "p_feasible": 0.5703125,
+        "p_optimum": 0.0078125
+      }
+    },
+    {
+      "by_p": {
+        "1": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.5470401691331924,
+          "decision_value": 2.907303370786517,
+          "expected_energy": -1.4508285161246945,
+          "feasible_gain": 0.11336775756189532,
+          "n_evaluations": 1464,
+          "p_feasible": 0.9649302575618953,
+          "p_optimum": 0.004378489307067949,
+          "params": [
+            0.3763236311116225,
+            -0.28184545792802773
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 4.185341717348726
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 5.314606741573034
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 5.314606741573034
+            }
+          }
+        },
+        "2": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.28276955602537,
+          "decision_value": 1.502808988764045,
+          "expected_energy": -1.6011037454599322,
+          "feasible_gain": 0.12926302950392932,
+          "n_evaluations": 2555,
+          "p_feasible": 0.9808255295039293,
+          "p_optimum": 0.0027997070247809718,
+          "params": [
+            0.3400264281915164,
+            1.7716505035958137,
+            1.2614650324767012,
+            1.6901695377462236
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 4.185341717348726
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 5.314606741573034
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 5.314606741573034
+            }
+          }
+        },
+        "3": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.0,
+          "decision_value": 0.0,
+          "expected_energy": -0.7202623162837928,
+          "feasible_gain": 0.05347754972048069,
+          "n_evaluations": 2881,
+          "p_feasible": 0.9050400497204807,
+          "p_optimum": 0.003969808510112841,
+          "params": [
+            2.2430179946687696,
+            2.0513289522598477,
+            0.909543724519021,
+            1.8292452702984288,
+            0.44190215904250807,
+            0.20385732801983508
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 4.185341717348726
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 5.314606741573034
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 5.314606741573034
+            }
+          }
+        }
+      },
+      "hamiltonian_scale": 49.19055767446656,
+      "index": 5,
+      "optimum": [
+        0,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1
+      ],
+      "optimum_value": 5.314606741573034,
+      "uniform": {
+        "p_feasible": 0.8515625,
+        "p_optimum": 0.0078125
+      }
+    },
+    {
+      "by_p": {
+        "1": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.29150350605591474,
+          "decision_value": 1.3623595505617978,
+          "expected_energy": -1.8134281448979377,
+          "feasible_gain": 0.3766318143174381,
+          "n_evaluations": 910,
+          "p_feasible": 0.8219443143174381,
+          "p_optimum": 0.008677608902406198,
+          "params": [
+            0.43115548997543884,
+            -0.36601200172242554
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 3.733824157063595
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 4.673561457269323
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 4.646183707625393
+            }
+          }
+        },
+        "2": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.09628631272197431,
+          "decision_value": 0.45000000000000007,
+          "expected_energy": -1.9899849298599523,
+          "feasible_gain": 0.44709095566791723,
+          "n_evaluations": 2417,
+          "p_feasible": 0.8924034556679172,
+          "p_optimum": 0.006438787247266505,
+          "params": [
+            0.28638868789769006,
+            1.1274093822936522,
+            1.1670796032466941,
+            1.7523817637865395
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 3.733824157063595
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 4.673561457269323
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 4.646183707625393
+            }
+          }
+        },
+        "3": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.29150350605591474,
+          "decision_value": 1.3623595505617978,
+          "expected_energy": -1.8280556276667697,
+          "feasible_gain": 0.3824818569793248,
+          "n_evaluations": 2828,
+          "p_feasible": 0.8277943569793248,
+          "p_optimum": 0.008189401256185487,
+          "params": [
+            0.42601536306516447,
+            3.334635728522854,
+            1.6832386140668754,
+            1.2034502472397661,
+            1.5212509298481554,
+            0.022997815367143164
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 3.733824157063595
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 4.673561457269323
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 4.646183707625393
+            }
+          }
+        }
+      },
+      "hamiltonian_scale": 119.3463786464103,
+      "index": 6,
+      "optimum": [
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        0
+      ],
+      "optimum_value": 4.673561457269323,
+      "uniform": {
+        "p_feasible": 0.4453125,
+        "p_optimum": 0.0078125
+      }
+    },
+    {
+      "by_p": {
+        "1": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.8151127899097996,
+          "decision_value": 5.7303370786516865,
+          "expected_energy": -1.423025118877689,
+          "feasible_gain": 0.17126784211864932,
+          "n_evaluations": 1091,
+          "p_feasible": 0.9447053421186493,
+          "p_optimum": 0.005010094188962589,
+          "params": [
+            0.42466701814416286,
+            -0.2925319295228867
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": true,
+              "value": 3.552120292567118
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 7.030115524608325
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 7.030115524608325
+            }
+          }
+        },
+        "2": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.004515719782257837,
+          "decision_value": 0.031746031746031744,
+          "expected_energy": -0.29424287926605325,
+          "feasible_gain": 0.020045682330768866,
+          "n_evaluations": 2198,
+          "p_feasible": 0.7934831823307689,
+          "p_optimum": 0.004845930589186126,
+          "params": [
+            2.311593811230489,
+            1.6723574841190234,
+            1.3666724569366795,
+            1.269982437626238
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 3.552120292567118
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 7.030115524608325
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 7.030115524608325
+            }
+          }
+        },
+        "3": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.8151127899097996,
+          "decision_value": 5.7303370786516865,
+          "expected_energy": -1.4267761891286121,
+          "feasible_gain": 0.1702415457305121,
+          "n_evaluations": 2543,
+          "p_feasible": 0.9436790457305121,
+          "p_optimum": 0.00487794416261664,
+          "params": [
+            0.4283681537303444,
+            2.99206681166628,
+            3.5639930402280227,
+            1.2798225113858936,
+            -0.003136670841234786,
+            1.5875953599980437
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": true,
+              "value": 3.552120292567118
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 7.030115524608325
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 7.030115524608325
+            }
+          }
+        }
+      },
+      "hamiltonian_scale": 79.73624456655295,
+      "index": 7,
+      "optimum": [
+        1,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1
+      ],
+      "optimum_value": 7.030115524608325,
+      "uniform": {
+        "p_feasible": 0.7734375,
+        "p_optimum": 0.0078125
+      }
+    },
+    {
+      "by_p": {
+        "1": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            1,
+            0,
+            1,
+            1,
+            1,
+            1
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.4602605312306116,
+          "decision_value": 2.7644097521779187,
+          "expected_energy": -0.2845511872885738,
+          "feasible_gain": -0.002922743126766325,
+          "n_evaluations": 1786,
+          "p_feasible": 0.8330147568732337,
+          "p_optimum": 0.009705904941641827,
+          "params": [
+            0.28606092628033225,
+            1.4186933538851365
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 4.432772658653179
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 6.006184681503404
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 6.006184681503404
+            }
+          }
+        },
+        "2": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.5392764096426476,
+          "decision_value": 3.2389937106918243,
+          "expected_energy": -1.5417122892056838,
+          "feasible_gain": 0.12276161850590206,
+          "n_evaluations": 2058,
+          "p_feasible": 0.9586991185059021,
+          "p_optimum": 0.003563014380104675,
+          "params": [
+            0.34305733888219303,
+            3.3527639584270283,
+            1.2770316010012195,
+            1.681083272839298
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 4.432772658653179
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 6.006184681503404
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 6.006184681503404
+            }
+          }
+        },
+        "3": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.5392764096426476,
+          "decision_value": 3.2389937106918243,
+          "expected_energy": -1.5736869412904109,
+          "feasible_gain": 0.13236113139805517,
+          "n_evaluations": 2468,
+          "p_feasible": 0.9682986313980552,
+          "p_optimum": 0.002517394308854251,
+          "params": [
+            0.32694156887746195,
+            2.248653735748307,
+            3.357829168362301,
+            1.2686243098596939,
+            0.11242223524564823,
+            1.530779209513166
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 4.432772658653179
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 6.006184681503404
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 6.006184681503404
+            }
+          }
+        }
+      },
+      "hamiltonian_scale": 56.71230341443021,
+      "index": 8,
+      "optimum": [
+        1,
+        0,
+        1,
+        0,
+        1,
+        1,
+        1
+      ],
+      "optimum_value": 6.006184681503404,
+      "uniform": {
+        "p_feasible": 0.8359375,
+        "p_optimum": 0.0078125
+      }
+    },
+    {
+      "by_p": {
+        "1": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.05201570890438406,
+          "decision_value": 0.1544943820224719,
+          "expected_energy": -0.3716838121868308,
+          "feasible_gain": 0.21662136785057462,
+          "n_evaluations": 1511,
+          "p_feasible": 0.7166213678505746,
+          "p_optimum": 0.007416995551772318,
+          "params": [
+            1.169712252288732,
+            1.7827907683864674
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 1.5134894940646224
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 2.9701485431346413
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 2.9701485431346413
+            }
+          }
+        },
+        "2": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.05201570890438406,
+          "decision_value": 0.1544943820224719,
+          "expected_energy": -1.8587882909335707,
+          "feasible_gain": 0.4205138399972015,
+          "n_evaluations": 2179,
+          "p_feasible": 0.9205138399972015,
+          "p_optimum": 0.008854715300035598,
+          "params": [
+            0.3019995455954723,
+            1.3179968113875655,
+            1.1829488151619552,
+            1.7564745343766595
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 1.5134894940646224
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 2.9701485431346413
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 2.9701485431346413
+            }
+          }
+        },
+        "3": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.05201570890438406,
+          "decision_value": 0.1544943820224719,
+          "expected_energy": -1.7549107754077518,
+          "feasible_gain": 0.3965697891062563,
+          "n_evaluations": 2807,
+          "p_feasible": 0.8965697891062563,
+          "p_optimum": 0.010944737541906028,
+          "params": [
+            0.45573561314016414,
+            3.283352228831375,
+            3.0920421566024876,
+            1.2131069517878488,
+            -0.1060250915779732,
+            1.5587096543284515
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 1.5134894940646224
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 2.9701485431346413
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 2.9701485431346413
+            }
+          }
+        }
+      },
+      "hamiltonian_scale": 68.34349647686156,
+      "index": 9,
+      "optimum": [
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1
+      ],
+      "optimum_value": 2.9701485431346413,
+      "uniform": {
+        "p_feasible": 0.5,
+        "p_optimum": 0.0078125
+      }
+    },
+    {
+      "by_p": {
+        "1": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.3103838322901742,
+          "decision_value": 2.752808988764045,
+          "expected_energy": -0.3720747820782576,
+          "feasible_gain": 0.2165603066587941,
+          "n_evaluations": 1597,
+          "p_feasible": 0.7165603066587941,
+          "p_optimum": 0.007680392023286501,
+          "params": [
+            1.169419599551049,
+            1.7826091076222872
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 7.183654360620652
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 7.717362225789191
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 6.48876404494382
+            }
+          }
+        },
+        "2": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.3103838322901742,
+          "decision_value": 2.752808988764045,
+          "expected_energy": -1.8590826833667426,
+          "feasible_gain": 0.42067088942272635,
+          "n_evaluations": 2348,
+          "p_feasible": 0.9206708894227263,
+          "p_optimum": 0.008153567562318163,
+          "params": [
+            0.30216353378861327,
+            1.3163689317425316,
+            1.182931160131125,
+            1.7562938970405568
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 7.183654360620652
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 7.717362225789191
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 6.48876404494382
+            }
+          }
+        },
+        "3": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.3103838322901742,
+          "decision_value": 2.752808988764045,
+          "expected_energy": -1.75606553749744,
+          "feasible_gain": 0.39040792485480325,
+          "n_evaluations": 2836,
+          "p_feasible": 0.8904079248548032,
+          "p_optimum": 0.009143687387535869,
+          "params": [
+            0.45180843350870753,
+            3.262307626193318,
+            1.6422429192523529,
+            1.212273638241307,
+            1.4599612004720315,
+            0.025620842610806566
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 7.183654360620652
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 7.717362225789191
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 6.48876404494382
+            }
+          }
+        }
+      },
+      "hamiltonian_scale": 229.55658105939,
+      "index": 10,
+      "optimum": [
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        1
+      ],
+      "optimum_value": 8.869047619047619,
+      "uniform": {
+        "p_feasible": 0.5,
+        "p_optimum": 0.0078125
+      }
+    },
+    {
+      "by_p": {
+        "1": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.7303630445046343,
+          "decision_value": 4.943820224719101,
+          "expected_energy": -1.615244113475188,
+          "feasible_gain": 0.30830236001186917,
+          "n_evaluations": 1579,
+          "p_feasible": 0.8629898600118692,
+          "p_optimum": 0.008108701313281468,
+          "params": [
+            0.4318089046573193,
+            2.8005190443520216
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": true,
+              "value": 1.2482885575009233
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 6.768990109668303
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 6.768990109668303
+            }
+          }
+        },
+        "2": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.7303630445046343,
+          "decision_value": 4.943820224719101,
+          "expected_energy": -1.7743812355158053,
+          "feasible_gain": 0.37278008670284557,
+          "n_evaluations": 1956,
+          "p_feasible": 0.9274675867028456,
+          "p_optimum": 0.0074751938803752655,
+          "params": [
+            0.30043345361761964,
+            1.293247959813339,
+            1.1914643947332466,
+            1.7434420859333377
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": true,
+              "value": 1.2482885575009233
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 6.768990109668303
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 6.768990109668303
+            }
+          }
+        },
+        "3": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.7303630445046343,
+          "decision_value": 4.943820224719101,
+          "expected_energy": -1.6500521060047175,
+          "feasible_gain": 0.3400293206086409,
+          "n_evaluations": 2955,
+          "p_feasible": 0.8947168206086409,
+          "p_optimum": 0.007188380300104299,
+          "params": [
+            0.44920805764340177,
+            3.13753586382592,
+            1.381322477888923,
+            1.2210073224741471,
+            -0.10181148700422923,
+            1.5332229515675486
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": true,
+              "value": 1.2482885575009233
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 6.768990109668303
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 6.768990109668303
+            }
+          }
+        }
+      },
+      "hamiltonian_scale": 125.29572130864545,
+      "index": 11,
+      "optimum": [
+        0,
+        0,
+        1,
+        0,
+        1,
+        0,
+        1
+      ],
+      "optimum_value": 6.768990109668303,
+      "uniform": {
+        "p_feasible": 0.5546875,
+        "p_optimum": 0.0078125
+      }
+    },
+    {
+      "by_p": {
+        "1": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.03401360544217687,
+          "decision_value": 0.1404494382022472,
+          "expected_energy": -0.0037272447765581695,
+          "feasible_gain": 0.0062889174662948966,
+          "n_evaluations": 1562,
+          "p_feasible": 0.6859764174662949,
+          "p_optimum": 0.007958424352726043,
+          "params": [
+            1.750019892747873,
+            1.5953145200612548
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 1.9325842696629212
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 4.129213483146068
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 4.129213483146068
+            }
+          }
+        },
+        "2": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.6938775510204082,
+          "decision_value": 2.8651685393258433,
+          "expected_energy": -1.6385478823043926,
+          "feasible_gain": 0.2673986306719347,
+          "n_evaluations": 2056,
+          "p_feasible": 0.9470861306719347,
+          "p_optimum": 0.009889442186499583,
+          "params": [
+            0.30779721179607517,
+            1.8505520166540204,
+            1.219794156125689,
+            1.7394647769181368
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": true,
+              "value": 1.9325842696629212
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 4.129213483146068
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 4.129213483146068
+            }
+          }
+        },
+        "3": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.6938775510204082,
+          "decision_value": 2.8651685393258433,
+          "expected_energy": -1.662759160868664,
+          "feasible_gain": 0.27374662477947254,
+          "n_evaluations": 2820,
+          "p_feasible": 0.9534341247794725,
+          "p_optimum": 0.00939914575405822,
+          "params": [
+            0.30265131521511424,
+            1.7264251516383147,
+            0.41758509354183176,
+            1.2125578469972824,
+            0.14076595643393475,
+            1.646434180304442
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": true,
+              "value": 1.9325842696629212
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 4.129213483146068
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 4.129213483146068
+            }
+          }
+        }
+      },
+      "hamiltonian_scale": 63.40449438202245,
+      "index": 12,
+      "optimum": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1
+      ],
+      "optimum_value": 4.129213483146068,
+      "uniform": {
+        "p_feasible": 0.6796875,
+        "p_optimum": 0.0078125
+      }
+    },
+    {
+      "by_p": {
+        "1": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.4182795990614022,
+          "decision_value": 1.6935483870967745,
+          "expected_energy": -0.06039222264570854,
+          "feasible_gain": 0.06305120824516419,
+          "n_evaluations": 2623,
+          "p_feasible": 0.6802387082451642,
+          "p_optimum": 0.007857517816031048,
+          "params": [
+            1.1566172880085457,
+            1.6563625799870287
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 3.4308653772227533
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 4.048842905312641
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 3.4308653772227533
+            }
+          }
+        },
+        "2": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.4182795990614022,
+          "decision_value": 1.6935483870967745,
+          "expected_energy": -1.689860412664257,
+          "feasible_gain": 0.32940643626519983,
+          "n_evaluations": 2152,
+          "p_feasible": 0.9465939362651998,
+          "p_optimum": 0.00871584231781375,
+          "params": [
+            0.30209198932973097,
+            1.6844988428718872,
+            1.2021662736061607,
+            1.7605037907746133
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 3.4308653772227533
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 4.048842905312641
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 3.4308653772227533
+            }
+          }
+        },
+        "3": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.4182795990614022,
+          "decision_value": 1.6935483870967745,
+          "expected_energy": -1.5562287670838615,
+          "feasible_gain": 0.29304855770330185,
+          "n_evaluations": 2334,
+          "p_feasible": 0.9102360577033018,
+          "p_optimum": 0.00727293944548263,
+          "params": [
+            0.44958510812677194,
+            3.1555109908038625,
+            2.616948750778529,
+            1.236096180810178,
+            -0.053741056964284196,
+            1.5584325363553468
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 3.4308653772227533
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 4.048842905312641
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 3.4308653772227533
+            }
+          }
+        }
+      },
+      "hamiltonian_scale": 82.33757400024166,
+      "index": 13,
+      "optimum": [
+        1,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0
+      ],
+      "optimum_value": 4.048842905312641,
+      "uniform": {
+        "p_feasible": 0.6171875,
+        "p_optimum": 0.0078125
+      }
+    },
+    {
+      "by_p": {
+        "1": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.8259033317691225,
+          "decision_value": 4.943820224719101,
+          "expected_energy": -1.7077031465089179,
+          "feasible_gain": 0.34661472300223006,
+          "n_evaluations": 1644,
+          "p_feasible": 0.8466147230022301,
+          "p_optimum": 0.008489156528779022,
+          "params": [
+            0.4421061681990324,
+            2.790834718404465
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": true,
+              "value": 1.0005714561668986
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 5.985955056179775
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": true,
+              "value": 1.0005714561668986
+            }
+          }
+        },
+        "2": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.8259033317691225,
+          "decision_value": 4.943820224719101,
+          "expected_energy": -1.8817302857338065,
+          "feasible_gain": 0.41149546510283885,
+          "n_evaluations": 2580,
+          "p_feasible": 0.9114954651028389,
+          "p_optimum": 0.007086584755261006,
+          "params": [
+            0.29771548755802546,
+            1.226970155517675,
+            1.1793149470161552,
+            1.7465249219712025
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": true,
+              "value": 1.0005714561668986
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 5.985955056179775
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": true,
+              "value": 1.0005714561668986
+            }
+          }
+        },
+        "3": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.8259033317691225,
+          "decision_value": 4.943820224719101,
+          "expected_energy": -1.7281377913379155,
+          "feasible_gain": 0.35675954457317793,
+          "n_evaluations": 2943,
+          "p_feasible": 0.8567595445731779,
+          "p_optimum": 0.007867592451586946,
+          "params": [
+            0.4417924313695889,
+            3.3327719079359435,
+            2.50086686983816,
+            1.2172782445827606,
+            -0.08573837043418822,
+            1.562650860886357
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": true,
+              "value": 1.0005714561668986
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 5.985955056179775
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": true,
+              "value": 1.0005714561668986
+            }
+          }
+        }
+      },
+      "hamiltonian_scale": 130.82479797817206,
+      "index": 14,
+      "optimum": [
+        0,
+        0,
+        0,
+        1,
+        0,
+        1,
+        1
+      ],
+      "optimum_value": 5.985955056179775,
+      "uniform": {
+        "p_feasible": 0.5,
+        "p_optimum": 0.0078125
+      }
+    },
+    {
+      "by_p": {
+        "1": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.03932651254231747,
+          "decision_value": 0.08426966292134831,
+          "expected_energy": -1.483721421107391,
+          "feasible_gain": 0.22051888018374144,
+          "n_evaluations": 2496,
+          "p_feasible": 0.9158313801837414,
+          "p_optimum": 0.005059081018096604,
+          "params": [
+            0.40781150456531495,
+            2.828231227613738
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 2.1428206437239905
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 2.1428206437239905
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 2.1428206437239905
+            }
+          }
+        },
+        "2": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.5084185932210318,
+          "decision_value": 1.089449857207137,
+          "expected_energy": -1.5570942286578955,
+          "feasible_gain": 0.21179981507172485,
+          "n_evaluations": 2700,
+          "p_feasible": 0.9071123150717249,
+          "p_optimum": 0.003924784978992348,
+          "params": [
+            0.3320656610090741,
+            2.114360629307009,
+            1.2414057276775161,
+            1.7159060998980191
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 2.1428206437239905
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 2.1428206437239905
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 2.1428206437239905
+            }
+          }
+        },
+        "3": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.5084185932210318,
+          "decision_value": 1.089449857207137,
+          "expected_energy": -1.4928866084091421,
+          "feasible_gain": 0.2141992147454025,
+          "n_evaluations": 2739,
+          "p_feasible": 0.9095117147454025,
+          "p_optimum": 0.005063653611519656,
+          "params": [
+            0.376359978114282,
+            2.8898606095897383,
+            3.36868513020048,
+            1.2566185645728434,
+            0.06571432099620399,
+            1.5566193312071135
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 2.1428206437239905
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 2.1428206437239905
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 2.1428206437239905
+            }
+          }
+        }
+      },
+      "hamiltonian_scale": 29.471749351089272,
+      "index": 15,
+      "optimum": [
+        1,
+        1,
+        0,
+        0,
+        1,
+        1,
+        1
+      ],
+      "optimum_value": 2.1428206437239905,
+      "uniform": {
+        "p_feasible": 0.6953125,
+        "p_optimum": 0.0078125
+      }
+    },
+    {
+      "by_p": {
+        "1": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.20514603616133523,
+          "decision_value": 1.657303370786517,
+          "expected_energy": -0.05783516538846495,
+          "feasible_gain": 0.05938048729843315,
+          "n_evaluations": 2482,
+          "p_feasible": 0.6765679872984331,
+          "p_optimum": 0.00630893332636555,
+          "params": [
+            1.5803620764986428,
+            1.6648401142322067
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 4.931326988573065
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 8.078651685393258
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 6.797752808988763
+            }
+          }
+        },
+        "2": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.20514603616133523,
+          "decision_value": 1.657303370786517,
+          "expected_energy": -1.692392746897758,
+          "feasible_gain": 0.32347152580426175,
+          "n_evaluations": 2124,
+          "p_feasible": 0.9406590258042618,
+          "p_optimum": 0.005889598359051715,
+          "params": [
+            0.30561789729883554,
+            1.7976969653403698,
+            1.2045267644078441,
+            1.7602178941957003
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 4.931326988573065
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 8.078651685393258
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 6.797752808988763
+            }
+          }
+        },
+        "3": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.20514603616133523,
+          "decision_value": 1.657303370786517,
+          "expected_energy": -1.6927564680689038,
+          "feasible_gain": 0.3197966837565034,
+          "n_evaluations": 2511,
+          "p_feasible": 0.9369841837565034,
+          "p_optimum": 0.005924646727719671,
+          "params": [
+            0.3058416770225501,
+            1.8342148942621828,
+            2.504746194388093,
+            1.206242087377484,
+            0.18932394547187215,
+            1.561305777753685
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 4.931326988573065
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 8.078651685393258
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 6.797752808988763
+            }
+          }
+        }
+      },
+      "hamiltonian_scale": 161.59412101728367,
+      "index": 16,
+      "optimum": [
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1
+      ],
+      "optimum_value": 8.078651685393258,
+      "uniform": {
+        "p_feasible": 0.6171875,
+        "p_optimum": 0.0078125
+      }
+    },
+    {
+      "by_p": {
+        "1": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.6488294314381271,
+          "decision_value": 2.7247191011235956,
+          "expected_energy": -1.9039012972189868,
+          "feasible_gain": 0.41328074933853565,
+          "n_evaluations": 1194,
+          "p_feasible": 0.8195307493385356,
+          "p_optimum": 0.009443130744942869,
+          "params": [
+            -0.45551370980436784,
+            3.514464398125632
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 4.199438202247191
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 4.199438202247191
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 4.199438202247191
+            }
+          }
+        },
+        "2": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.32441471571906355,
+          "decision_value": 1.3623595505617978,
+          "expected_energy": -2.082460400247568,
+          "feasible_gain": 0.4846931652283011,
+          "n_evaluations": 2367,
+          "p_feasible": 0.8909431652283011,
+          "p_optimum": 0.007006370492600884,
+          "params": [
+            0.2899181865339107,
+            1.1489644241150125,
+            1.1626435789174445,
+            1.762267129511683
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 4.199438202247191
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 4.199438202247191
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 4.199438202247191
+            }
+          }
+        },
+        "3": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.6488294314381271,
+          "decision_value": 2.7247191011235956,
+          "expected_energy": -2.098270287703743,
+          "feasible_gain": 0.48081336798006946,
+          "n_evaluations": 2979,
+          "p_feasible": 0.8870633679800695,
+          "p_optimum": 0.006740712074611722,
+          "params": [
+            0.31956232641320487,
+            1.2659504422698624,
+            1.0602277312400281,
+            1.1690457929782625,
+            1.714992712760339,
+            0.07780395408762629
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 4.199438202247191
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 4.199438202247191
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 4.199438202247191
+            }
+          }
+        }
+      },
+      "hamiltonian_scale": 134.7314606741573,
+      "index": 17,
+      "optimum": [
+        1,
+        0,
+        1,
+        0,
+        1,
+        0,
+        0
+      ],
+      "optimum_value": 4.199438202247191,
+      "uniform": {
+        "p_feasible": 0.40625,
+        "p_optimum": 0.0078125
+      }
+    },
+    {
+      "by_p": {
+        "1": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.28916843652997876,
+          "decision_value": 0.9831460674157304,
+          "expected_energy": -1.5465938149452745,
+          "feasible_gain": 0.27114514571469694,
+          "n_evaluations": 2750,
+          "p_feasible": 0.888332645714697,
+          "p_optimum": 0.006019495536500606,
+          "params": [
+            0.4216776834369924,
+            2.816150205152595
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 2.209468174252341
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 3.3999079540405006
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 2.4612456134702683
+            }
+          }
+        },
+        "2": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.28916843652997876,
+          "decision_value": 0.9831460674157304,
+          "expected_energy": -1.703285590748254,
+          "feasible_gain": 0.32391456776591965,
+          "n_evaluations": 2487,
+          "p_feasible": 0.9411020677659196,
+          "p_optimum": 0.0032966242684557895,
+          "params": [
+            0.3109359423810001,
+            1.3147531094705989,
+            1.2053356627967422,
+            1.7198124176028242
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 2.209468174252341
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 3.3999079540405006
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 2.4612456134702683
+            }
+          }
+        },
+        "3": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.28916843652997876,
+          "decision_value": 0.9831460674157304,
+          "expected_energy": -1.5481611882852202,
+          "feasible_gain": 0.2718773273657402,
+          "n_evaluations": 2913,
+          "p_feasible": 0.8890648273657402,
+          "p_optimum": 0.0058267215073185144,
+          "params": [
+            0.4253102203250287,
+            2.9716374791432947,
+            2.3433967106216747,
+            1.2443198797136574,
+            -0.004877676050644632,
+            1.553819860785415
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 2.209468174252341
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 3.3999079540405006
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 2.4612456134702683
+            }
+          }
+        }
+      },
+      "hamiltonian_scale": 60.62974246775575,
+      "index": 18,
+      "optimum": [
+        0,
+        1,
+        0,
+        1,
+        1,
+        0,
+        1
+      ],
+      "optimum_value": 3.3999079540405006,
+      "uniform": {
+        "p_feasible": 0.6171875,
+        "p_optimum": 0.0078125
+      }
+    },
+    {
+      "by_p": {
+        "1": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.028538906943367595,
+          "decision_value": 0.2808988764044944,
+          "expected_energy": -0.735926318569647,
+          "feasible_gain": 0.2994516201395936,
+          "n_evaluations": 1917,
+          "p_feasible": 0.7213266201395936,
+          "p_optimum": 0.006729788816562416,
+          "params": [
+            1.1400065654538425,
+            1.8295778260932096
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 2.8181412493519917
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 9.842664155354939
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 7.31457426771449
+            }
+          }
+        },
+        "2": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.0,
+          "decision_value": 0.0,
+          "expected_energy": -1.9196129932864925,
+          "feasible_gain": 0.47162281983036525,
+          "n_evaluations": 2488,
+          "p_feasible": 0.8934978198303652,
+          "p_optimum": 0.008684157531184608,
+          "params": [
+            0.5381066822467201,
+            3.3634341817180125,
+            1.1987634296371386,
+            1.6798999231616358
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 2.8181412493519917
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 9.842664155354939
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 7.31457426771449
+            }
+          }
+        },
+        "3": {
+          "best_sample_ratio": 1.0,
+          "decision": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "decision_is_optimum": false,
+          "decision_ratio": 0.0,
+          "decision_value": 0.0,
+          "expected_energy": -1.9886923096750784,
+          "feasible_gain": 0.500182464982396,
+          "n_evaluations": 2869,
+          "p_feasible": 0.922057464982396,
+          "p_optimum": 0.006854964897710723,
+          "params": [
+            0.4609209145004265,
+            2.297280031450507,
+            1.5547783786691818,
+            1.1910715154378124,
+            -0.15154346652622444,
+            1.546431015226498
+          ],
+          "rules": {
+            "earliest_due_date": {
+              "qaoa_at_least_as_good": false,
+              "value": 2.8181412493519917
+            },
+            "greedy_value_per_block": {
+              "qaoa_at_least_as_good": false,
+              "value": 9.842664155354939
+            },
+            "highest_risk": {
+              "qaoa_at_least_as_good": false,
+              "value": 7.31457426771449
+            }
+          }
+        }
+      },
+      "hamiltonian_scale": 309.51924295341945,
+      "index": 19,
+      "optimum": [
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        1
+      ],
+      "optimum_value": 9.842664155354939,
+      "uniform": {
+        "p_feasible": 0.421875,
+        "p_optimum": 0.0078125
+      }
+    }
+  ],
+  "chosen_p": 1,
+  "layer": "ideal (exact statevector)",
+  "median_uniform_p_feasible": 0.59375,
+  "n_books": 20,
+  "summary_by_p": {
+    "1": {
+      "median_best_sample_ratio": 1.0,
+      "median_decision_ratio": 0.3220680015934314,
+      "median_feasible_gain": 0.22242180423170504,
+      "median_p_feasible": 0.8274795355953359,
+      "median_p_optimum": 0.007548693787529409,
+      "min_decision_ratio": 0.0014533578281281895,
+      "optimum_hits": 1,
+      "qaoa_at_least_as_good_as": {
+        "earliest_due_date": 4,
+        "greedy_value_per_block": 1,
+        "highest_risk": 2
+      }
+    },
+    "2": {
+      "median_best_sample_ratio": 1.0,
+      "median_decision_ratio": 0.2439577960933526,
+      "median_feasible_gain": 0.349897749751867,
+      "median_p_feasible": 0.9271832638388345,
+      "median_p_optimum": 0.006002272103424435,
+      "min_decision_ratio": 0.0,
+      "optimum_hits": 0,
+      "qaoa_at_least_as_good_as": {
+        "earliest_due_date": 3,
+        "greedy_value_per_block": 0,
+        "highest_risk": 1
+      }
+    },
+    "3": {
+      "median_best_sample_ratio": 1.0,
+      "median_decision_ratio": 0.41750740107758055,
+      "median_feasible_gain": 0.32487526287354035,
+      "median_p_feasible": 0.9026531958555291,
+      "median_p_optimum": 0.006347592295752515,
+      "min_decision_ratio": 0.0,
+      "optimum_hits": 0,
+      "qaoa_at_least_as_good_as": {
+        "earliest_due_date": 4,
+        "greedy_value_per_block": 0,
+        "highest_risk": 1
+      }
+    }
+  },
+  "uniform_p_optimum": 0.0078125,
+  "verdict": "failure"
+}

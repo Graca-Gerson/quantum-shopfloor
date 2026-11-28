@@ -1,27 +1,17 @@
-"""Tests for the real-hardware script (scripts/run_ibm.py), using only its --simulate mode.
+"""Tests for the real-hardware script (scripts/run_ibm.py): plan, estimate, records and --simulate.
 
-No test reaches IBM: the hardware path is checked up to the point where it needs credentials.
+The hardware mode and --retrieve are tested in test_run_ibm_hardware.py, against an offline
+double of the runtime. No test reaches IBM: conftest.py blocks the network for the whole suite.
 """
 
 from __future__ import annotations
 
-import importlib.util
 import json
-import sys
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-
-
-@pytest.fixture(scope="module")
-def run_ibm():
-    spec = importlib.util.spec_from_file_location("run_ibm", ROOT / "scripts" / "run_ibm.py")
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module  # dataclasses resolve annotations through sys.modules
-    spec.loader.exec_module(module)
-    return module
 
 
 def test_only_the_primary_p1_qaoa_goes_to_hardware(run_ibm, tmp_path) -> None:
@@ -104,3 +94,23 @@ def test_submission_is_refused_when_the_estimate_exceeds_the_quota(run_ibm) -> N
         run_ibm.check_quota(run_ibm.QUOTA_SECONDS + 1, force=False)
     run_ibm.check_quota(run_ibm.QUOTA_SECONDS + 1, force=True)
     run_ibm.check_quota(run_ibm.QUOTA_SECONDS - 1, force=False)
+
+
+def test_job_record_defaults_and_file_format(run_ibm, tmp_path) -> None:
+    path = tmp_path / "jobs.json"
+    run_ibm.save_job_record(path, "hardware", "ibm_fez", 4096, {"none": "j1"}, [1, 0])
+    raw = path.read_bytes()
+    assert raw.endswith(b"}\n") and b"\r\n" not in raw  # LF only, one trailing newline (diffs stay clean)
+    record = json.loads(raw.decode("utf-8"))
+    assert list(record) == sorted(record)  # sorted keys: the same record always serialises the same way
+    assert record["circuits"] == [] and record["backend_candidates"] == {}
+    assert record["estimated_quantum_seconds"] is None  # absent estimate stays null, never 0
+    assert record["p"] == 1 and record["mode"] == "hardware" and record["backend"] == "ibm_fez"
+
+
+def test_job_record_rounds_the_estimate_to_a_tenth_of_a_second(run_ibm, tmp_path) -> None:
+    path = tmp_path / "jobs.json"
+    run_ibm.save_job_record(path, "hardware", "ibm_fez", 4096, {}, [1], estimate=113.84)
+    assert json.loads(path.read_text(encoding="utf-8"))["estimated_quantum_seconds"] == 113.8
+    run_ibm.save_job_record(path, "hardware", "ibm_fez", 4096, {}, [1], estimate=0.0)
+    assert json.loads(path.read_text(encoding="utf-8"))["estimated_quantum_seconds"] == 0.0  # zero is not "missing"

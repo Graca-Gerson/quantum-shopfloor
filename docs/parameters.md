@@ -92,6 +92,7 @@ Orders enter a book only if they are still open and not yet past their due date 
 | `qaoa.FAKE_TIE_TOLERANCE` | `0.05` | Pre-registered: median CZ errors within 5 % count as a tie, broken by the lower median readout error. Measured: Kingston 0.00183, Marrakesh 0.00329, Fez 0.00390, so no tie. |
 | `qaoa.OPTIMIZATION_LEVEL` | `3` | Pre-registered: the heaviest preset transpilation, which scores layouts by calibrated error and cancels gates; the depth and CZ count it produces are reported. |
 | `qaoa.CVAR_ALPHA` | `0.1` | Secondary analysis, decided after the primary result: CVaR over the best 10 % of the distribution, the value used by Barkoutsos et al. (2020). |
+| `qaoa.UNIFORM_P_OPTIMUM` | `0.0078125` | Derived, not tuned: random guessing finds the one optimal allocation with probability 1 / 2^7 = 1/128 ≈ 0.78 %, since a book has seven yes-or-no decisions (the slack bits are summed out). It is the bar every pre-registered verdict multiplies (5 × ideal, 2 × noisy), computed from `order_book.N_ORDERS_IN_BOOK` so it cannot drift from the book size. |
 
 ## Hardware run (`scripts/run_ibm.py`)
 
@@ -106,3 +107,4 @@ Orders enter a book only if they are still open and not yet past their due date 
 | `run_ibm.JOB_OVERHEAD_SECONDS` | `10.0` | Allowance per job for setup. |
 | `run_ibm.SAFETY_FACTOR` | `2.0` | The estimate is our own model, not IBM's meter, so it is doubled. |
 | `run_ibm.MITIGATION_SETTINGS` | `{'none': {'dynamical_decoupling': False, 'twirling': False}, 'dd_twirling': {'dynamical_decoupling': True, 'twirling': True}}` | Every circuit is run without and with dynamical decoupling (XY4) plus Pauli twirling of gates and measurements, the error-suppression options SamplerV2 offers in qiskit-ibm-runtime 0.52.1, so the result is reported both ways. |
+| `run_ibm.FINAL_JOB_STATES` | `('DONE', 'CANCELLED', 'ERROR')` | Mirrors `RuntimeJobV2.JOB_FINAL_STATES` in qiskit-ibm-runtime 0.52.1. `--retrieve` reads the status first and fetches results only from a DONE job, because `result()` waits with no time limit and a queued job would keep it waiting indefinitely. |

@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import itertools
+import json
+import re
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -158,7 +161,7 @@ def test_metrics_of_a_point_mass_on_the_ground_state(toy) -> None:
 def test_metrics_of_the_uniform_distribution_equal_the_baseline(toy) -> None:
     m = qaoa.metrics(toy, np.full(2048, 1 / 2048), seed=0)
     base = qaoa.uniform_baseline(toy)
-    assert base["p_optimum"] == pytest.approx(1 / 128)
+    assert base["p_optimum"] == pytest.approx(qaoa.UNIFORM_P_OPTIMUM)
     assert m["p_optimum"] == pytest.approx(base["p_optimum"])
     assert m["p_feasible"] == pytest.approx(base["p_feasible"]) == pytest.approx(toy.feasible.mean())
 
@@ -172,6 +175,18 @@ def test_decision_ignores_a_more_probable_infeasible_allocation(toy) -> None:
     m = qaoa.metrics(toy, probs, seed=0)
     assert tuple(m["decision"]) == qubo.decision_from_index(toy.model, feasible)
     assert m["p_feasible"] == pytest.approx(0.3)
+
+
+def test_mean_blocks_of_the_uniform_distribution_is_half_of_all_blocks(toy) -> None:
+    # Each order is in half of the allocations, so random guessing asks for half the blocks.
+    assert qaoa.mean_blocks(toy, np.full(2048, 1 / 2048)) == pytest.approx(toy.model.blocks.sum() / 2)
+
+
+def test_mean_blocks_counts_only_the_decision_bits(toy) -> None:
+    decision = 0b0000101  # orders 0 and 2
+    probs = np.zeros(2048)
+    probs[decision + (0b1011 << toy.model.n_decision)] = 1.0  # slack bits set: they ask for no block
+    assert qaoa.mean_blocks(toy, probs) == pytest.approx(toy.model.blocks[0] + toy.model.blocks[2])
 
 
 def test_counts_are_read_in_qubit_order(toy) -> None:
@@ -190,7 +205,7 @@ def test_choice_of_p_is_the_smallest_within_90_percent_of_the_best() -> None:
 
 
 def test_ideal_verdict_follows_the_plan_table() -> None:
-    u = 1 / 128
+    u = qaoa.UNIFORM_P_OPTIMUM
     assert qaoa.verdict_ideal([6 * u] * 20, [0.1] * 20, hits=10) == "success"
     assert qaoa.verdict_ideal([6 * u] * 20, [0.1] * 20, hits=9) == "partial success"
     assert qaoa.verdict_ideal([6 * u] * 20, [-0.1] * 20, hits=15) == "partial success"
@@ -199,7 +214,7 @@ def test_ideal_verdict_follows_the_plan_table() -> None:
 
 
 def test_noisy_verdict_follows_the_plan_table() -> None:
-    u = 1 / 128
+    u = qaoa.UNIFORM_P_OPTIMUM
     assert qaoa.verdict_noisy([3 * u] * 6, [0.6] * 6) == "success"
     assert qaoa.verdict_noisy([3 * u] * 6, [0.4] * 6) == "partial success"
     assert qaoa.verdict_noisy([1.5 * u] * 6, [0.9] * 6) == "partial success"
@@ -283,6 +298,33 @@ def test_cvar_search_never_gets_worse_with_depth(toy) -> None:
 
 def test_uniform_baseline_follows_the_book_size() -> None:
     assert qaoa.UNIFORM_P_OPTIMUM == pytest.approx(1 / 2**order_book.N_ORDERS_IN_BOOK)
+
+
+def test_uniform_baseline_of_every_real_book_equals_the_constant(books) -> None:
+    # uniform_baseline derives the value from each book (so it stays right for any book size);
+    # on the real seven-order books it must agree with the constant the verdicts use.
+    for book in books[: qaoa.N_IDEAL_BOOKS]:
+        problem = qaoa.prepare(qubo.from_book(book))
+        assert qaoa.uniform_baseline(problem)["p_optimum"] == qaoa.UNIFORM_P_OPTIMUM
+
+
+def test_no_hand_typed_uniform_probability_remains() -> None:
+    # The uniform P(optimum) is written once, as qaoa.UNIFORM_P_OPTIMUM; a hand-typed copy of the
+    # value would silently go stale if the book size changed.
+    literal = re.compile(r"\b1\s*/\s*128\b|\b1\s*/\s*2\s*\*\*\s*7\b|\b0\.0078125\b")
+    root = Path(__file__).resolve().parents[1]
+    offenders = []
+    for folder in ("src", "scripts", "tests", "notebooks", "app"):
+        for path in sorted((root / folder).rglob("*")):
+            if path.suffix in {".py", ".ipynb"} and "__pycache__" not in path.parts:
+                text = path.read_text(encoding="utf-8")
+                if path.suffix == ".ipynb":  # code cells only; outputs and prose may quote the value
+                    text = "\n".join(
+                        "".join(c["source"]) for c in json.loads(text)["cells"] if c["cell_type"] == "code"
+                    )
+                if literal.search(text):
+                    offenders.append(path.relative_to(root).as_posix())
+    assert offenders == []
 
 
 def test_best_sample_of_measured_counts_uses_the_observed_shots(toy) -> None:
