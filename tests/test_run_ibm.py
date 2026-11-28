@@ -94,3 +94,23 @@ def test_submission_is_refused_when_the_estimate_exceeds_the_quota(run_ibm) -> N
         run_ibm.check_quota(run_ibm.QUOTA_SECONDS + 1, force=False)
     run_ibm.check_quota(run_ibm.QUOTA_SECONDS + 1, force=True)
     run_ibm.check_quota(run_ibm.QUOTA_SECONDS - 1, force=False)
+
+
+def test_job_record_defaults_and_file_format(run_ibm, tmp_path) -> None:
+    path = tmp_path / "jobs.json"
+    run_ibm.save_job_record(path, "hardware", "ibm_fez", 4096, {"none": "j1"}, [1, 0])
+    raw = path.read_bytes()
+    assert raw.endswith(b"}\n") and b"\r\n" not in raw  # LF only, one trailing newline (diffs stay clean)
+    record = json.loads(raw.decode("utf-8"))
+    assert list(record) == sorted(record)  # sorted keys: the same record always serialises the same way
+    assert record["circuits"] == [] and record["backend_candidates"] == {}
+    assert record["estimated_quantum_seconds"] is None  # absent estimate stays null, never 0
+    assert record["p"] == 1 and record["mode"] == "hardware" and record["backend"] == "ibm_fez"
+
+
+def test_job_record_rounds_the_estimate_to_a_tenth_of_a_second(run_ibm, tmp_path) -> None:
+    path = tmp_path / "jobs.json"
+    run_ibm.save_job_record(path, "hardware", "ibm_fez", 4096, {}, [1], estimate=113.84)
+    assert json.loads(path.read_text(encoding="utf-8"))["estimated_quantum_seconds"] == 113.8
+    run_ibm.save_job_record(path, "hardware", "ibm_fez", 4096, {}, [1], estimate=0.0)
+    assert json.loads(path.read_text(encoding="utf-8"))["estimated_quantum_seconds"] == 0.0  # zero is not "missing"

@@ -61,11 +61,33 @@ def no_network():
         yield
 
 
-@pytest.fixture(scope="module")
-def run_ibm():
-    """Import the hardware script from its path (it is a script, not part of the package)."""
-    spec = importlib.util.spec_from_file_location("run_ibm", ROOT / "scripts" / "run_ibm.py")
+def load_script(name: str):
+    """Import ``scripts/<name>.py`` from its path (scripts are not part of the package).
+
+    Parameters
+    ----------
+    name : str
+        Script name without the ``.py`` suffix.
+
+    Returns
+    -------
+    module
+        The imported script.
+    """
+    spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / f"{name}.py")
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module  # dataclasses resolve annotations through sys.modules
     spec.loader.exec_module(module)
     return module
+
+
+@pytest.fixture(scope="module")
+def run_ibm():
+    """Import the hardware script."""
+    return load_script("run_ibm")
+
+
+@pytest.fixture(scope="module")
+def run_notebooks():
+    """Import the notebook runner."""
+    return load_script("run_notebooks")

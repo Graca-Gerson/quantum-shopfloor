@@ -85,6 +85,7 @@ REQUIRED = {
         "FAKE_TIE_TOLERANCE",
         "OPTIMIZATION_LEVEL",
         "CVAR_ALPHA",
+        "UNIFORM_P_OPTIMUM",
     ],
     "run_ibm": [
         "HARDWARE_BACKENDS",
@@ -96,6 +97,7 @@ REQUIRED = {
         "JOB_OVERHEAD_SECONDS",
         "SAFETY_FACTOR",
         "MITIGATION_SETTINGS",
+        "FINAL_JOB_STATES",
     ],
 }
 SCRIPTS = {"run_ibm"}  # modules that live in scripts/ instead of src/
