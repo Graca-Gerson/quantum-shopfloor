@@ -30,7 +30,9 @@ SERIES = {
     "earliest_due_date": "#00a888",
     "random": "#9c9c9c",
 }
-RISK_WITHOUT, RISK_WITH = "#e76624", "#00a888"
+# Both risks are AI predictions, so both wear the AI's colour (as in the forecast figure): the full
+# step for the risk without overtime, a light step of the same hue for the risk with it.
+RISK_WITHOUT, RISK_WITH = "#e24d8b", "#f5b3cf"
 
 CSS = """
 <style>
