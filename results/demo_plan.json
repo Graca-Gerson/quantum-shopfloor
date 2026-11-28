@@ -2,7 +2,7 @@
   "block_hours": 2,
   "book_index": 1,
   "capacity_blocks": 8,
-  "loss_without_overtime": 7.545207254537015,
+  "loss_without_overtime": 7.545207254537017,
   "orders": [
     {
       "blocks": 2,
@@ -86,7 +86,7 @@
   "plans": {
     "earliest_due_date": {
       "blocks_used": 8,
-      "expected_loss": 3.6805052745496494,
+      "expected_loss": 3.680505274549649,
       "selection": [
         1,
         1,
@@ -100,7 +100,7 @@
     },
     "greedy_value_per_block": {
       "blocks_used": 8,
-      "expected_loss": 2.613805716985273,
+      "expected_loss": 2.6138057169852726,
       "selection": [
         1,
         0,
@@ -110,11 +110,11 @@
         0,
         1
       ],
-      "value": 4.931401537551745
+      "value": 4.931401537551744
     },
     "optimum": {
       "blocks_used": 8,
-      "expected_loss": 2.613805716985273,
+      "expected_loss": 2.6138057169852726,
       "selection": [
         1,
         0,
@@ -124,11 +124,11 @@
         0,
         1
       ],
-      "value": 4.931401537551745
+      "value": 4.931401537551744
     },
     "qaoa_ideal_p1": {
       "blocks_used": 3,
-      "expected_loss": 7.488550030740981,
+      "expected_loss": 7.488550030740983,
       "p_feasible": 0.9196394657054189,
       "p_optimum": 0.005246274068144147,
       "selection": [
@@ -143,13 +143,16 @@
       "value": 0.05665722379603399
     },
     "random": {
-      "expected_loss": 5.484929177152635,
+      "expected_loss": 5.484929177152636,
+      "n_allocations": 128,
       "n_fitting": 89,
-      "p_feasible": 0.6953125,
-      "p_optimum": 0.0078125
+      "uniform_p_feasible": 0.6953125,
+      "uniform_p_optimum": 0.0078125
     }
   },
   "summary": {
+    "chosen_p": 1,
+    "cvar_p": 3,
     "cvar_two_qubit_gates": 666,
     "depth_p1": 300,
     "edd_miss_rate": 0.855,
@@ -158,6 +161,7 @@
     "greedy_hit_rate": 0.885,
     "greedy_mean_gap_pct": 0.5622823933615236,
     "n_books": 200,
+    "n_qaoa_books": 20,
     "qaoa_median_p_feasible": 0.8848149820386438,
     "qaoa_median_p_optimum": 0.007828676326268838,
     "registered_mae_days": 1.625361596009975,

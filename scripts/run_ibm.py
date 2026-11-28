@@ -25,10 +25,12 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
 from types import ModuleType
+from typing import TYPE_CHECKING
 
 import numpy as np
 
@@ -37,6 +39,9 @@ if str(ROOT) not in sys.path:  # allow "python scripts/run_ibm.py" from the repo
     sys.path.insert(0, str(ROOT))
 
 from src import order_book, qaoa, qubo  # noqa: E402
+
+if TYPE_CHECKING:  # annotation only: importing the service class at run time is not needed
+    from qiskit_ibm_runtime import QiskitRuntimeService
 
 IDEAL_PATH = ROOT / "results" / "qaoa_ideal.json"
 HARDWARE_PATH = ROOT / "results" / "hardware_run.json"
@@ -164,7 +169,7 @@ def _runtime_module(runtime: ModuleType | None) -> ModuleType:
     return qiskit_ibm_runtime
 
 
-def get_service(runtime: ModuleType | None = None):
+def get_service(runtime: ModuleType | None = None) -> QiskitRuntimeService:
     """Connect to IBM Quantum with credentials from the environment only.
 
     Parameters
@@ -363,8 +368,13 @@ def _report(
     results: dict,
     summaries: dict,
     estimate: float,
+    submitted_utc: str | None = None,
 ) -> dict:
-    """Assemble the saved report: counts, pre-registered metrics and the noisy-table verdict."""
+    """Assemble the saved report: counts, pre-registered metrics and the noisy-table verdict.
+
+    ``date_utc`` is when the report was written; ``submitted_utc`` is when the jobs were sent
+    (from the job record), which is the date to quote as evidence of a hardware run.
+    """
     ideal = json.loads(IDEAL_PATH.read_text(encoding="utf-8"))
     runs = []
     for setting, (job_id, pub_results) in results.items():
@@ -398,6 +408,7 @@ def _report(
         "mode": mode,
         "backend": backend_name,
         "date_utc": _now(),
+        "submitted_utc": submitted_utc,
         "shots": shots,
         "p": 1,
         "objective": "expected energy",
@@ -504,14 +515,20 @@ def main(argv: list[str] | None = None, *, runtime: ModuleType | None = None) ->
     )
     results = {setting: (job_ids[setting], _wait_for_result(setting, job, hint)) for setting, job in jobs.items()}
     problems = [(c["index"], c["problem"]) for c in circuits]
-    report = _report(mode, backend.name, args.shots, problems, info, results, summaries, estimate)
+    submitted = json.loads(JOBS_PATH.read_text(encoding="utf-8"))["submitted_utc"] if mode == "hardware" else None
+    report = _report(mode, backend.name, args.shots, problems, info, results, summaries, estimate, submitted)
     Path(output).write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
     print(f"verdict (noisy-layer table, without mitigation): {report['verdict']}")
     return 0
 
 
+# An instance identifier ("crn:v1:...") must never reach the console, even inside a message
+# written by the service; it is replaced before printing.
+_INSTANCE_ID = re.compile(r"crn:[^\s,;'\"]*", re.IGNORECASE)
+
+
 def _ended_message(setting: str, job) -> str:
-    reason = job.error_message()
+    reason = _INSTANCE_ID.sub("[instance]", job.error_message() or "")
     return f"job {job.job_id()} ({setting}) ended with status {job.status()}" + (f": {reason}" if reason else "")
 
 
@@ -615,6 +632,7 @@ def _retrieve(service, output: Path) -> int:
         results,
         record["backend_candidates"],
         record["estimated_quantum_seconds"] or 0.0,
+        record["submitted_utc"],
     )
     Path(output).write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
     print(f"verdict (noisy-layer table, without mitigation): {report['verdict']}")

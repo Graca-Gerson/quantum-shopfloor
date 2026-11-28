@@ -14,12 +14,14 @@ import subprocess
 from pathlib import Path
 
 import matplotlib.image as mpimg
+import numpy as np
 import pytest
 
 from src import figures, order_book, qaoa, qubo
 
 ROOT = Path(__file__).resolve().parents[1]
 FIRST_RUN_COMMIT = "6979d34"  # the ideal run before the angle-search correction (plan's change log)
+FIRST_RUN_SHA256 = "58038f4768aeea3f3ab21ba89697a332ee5c316de6efce38284eac6a6145b71c"  # of that commit's file
 
 
 def _result(name: str) -> dict:
@@ -107,6 +109,7 @@ def test_circuit_cost_comes_from_the_formulation_and_the_transpiled_showcase() -
 
 def test_first_run_file_is_the_exact_result_of_the_first_commit() -> None:
     saved = (ROOT / figures.FIRST_RUN_PATH).read_bytes()
+    assert hashlib.sha256(saved).hexdigest() == FIRST_RUN_SHA256  # checked everywhere, CI's shallow clone too
     if shutil.which("git") is None or not (ROOT / ".git").exists():
         pytest.skip("no git history in this copy")
     blob = subprocess.run(
@@ -167,8 +170,9 @@ def test_rendering_is_reproducible_byte_for_byte(rendered, tmp_path) -> None:
 
 
 def test_committed_figures_match_the_code(rendered) -> None:
-    # Drift guard: the PNGs in figures/ are exactly what the script draws from today's results.
+    # Drift guard: the PNGs in figures/ show exactly what the script draws from today's results.
+    # Pixels, not bytes: the PNG compression may differ between image-library builds.
     for path in sorted(rendered.glob("*.png")):
         committed = ROOT / "figures" / path.name
         assert committed.exists(), path.name
-        assert committed.read_bytes() == path.read_bytes(), path.name
+        assert np.array_equal(mpimg.imread(committed), mpimg.imread(path)), path.name

@@ -19,6 +19,8 @@ from __future__ import annotations
 
 import itertools
 import json
+import math
+from collections.abc import Iterator
 from pathlib import Path
 
 import numpy as np
@@ -60,7 +62,8 @@ def expected_loss(book: order_book.Book, selection) -> float:
     chosen = np.asarray(selection, dtype=bool)
     cost = orders["customer_tier"].map(order_book.DELAY_COST_BY_TIER).to_numpy(dtype=float)
     risk = np.where(chosen, orders["risk_with"].to_numpy(), orders["risk_without"].to_numpy())
-    return float(np.sum(cost * risk))
+    # math.fsum is exactly rounded: the same last bit on every system (a BLAS sum is not).
+    return math.fsum(float(x) for x in cost * risk)
 
 
 def random_plan(book: order_book.Book) -> dict:
@@ -74,30 +77,36 @@ def random_plan(book: order_book.Book) -> dict:
     Returns
     -------
     dict
-        ``expected_loss`` (mean over the allocations that fit), ``n_fitting``, ``p_feasible``
-        (share of the 2^7 allocations that fit) and ``p_optimum`` (``qaoa.UNIFORM_P_OPTIMUM``).
+        ``expected_loss`` (mean over the allocations that fit) and ``n_fitting``; and, for the
+        pre-registered chance baseline (a uniform draw over all ``n_allocations`` = 2^7
+        allocations), ``uniform_p_optimum`` (``qaoa.UNIFORM_P_OPTIMUM``) and
+        ``uniform_p_feasible`` (share of the allocations that fit).
 
     Notes
     -----
-    A plan that exceeds the overtime cannot be carried out, so the random planner is modelled as
-    drawing among the plans that fit; its chance of hitting the optimum is still one in 2^7, the
-    bar the pre-registered verdicts use.
+    Two models, kept apart by name. The expected loss models a planner who draws among the plans
+    that fit, because a plan that exceeds the overtime cannot be carried out (that planner finds
+    the optimum with probability 1 / n_fitting). The ``uniform_*`` fields are the baseline the
+    pre-registered verdicts use: a draw over every allocation, feasible or not, which finds the
+    optimum with probability 1 / 2^7.
     """
     blocks = book.orders["blocks"].to_numpy()
     n = len(book.orders)
     fitting = [s for s in itertools.product((0, 1), repeat=n) if int(blocks @ np.array(s)) <= book.capacity_blocks]
     return {
-        "expected_loss": float(np.mean([expected_loss(book, s) for s in fitting])),
+        "expected_loss": math.fsum(expected_loss(book, s) for s in fitting) / len(fitting),
         "n_fitting": len(fitting),
-        "p_feasible": len(fitting) / 2**n,
-        "p_optimum": qaoa.UNIFORM_P_OPTIMUM,
+        "n_allocations": 2**n,
+        "uniform_p_feasible": len(fitting) / 2**n,
+        "uniform_p_optimum": qaoa.UNIFORM_P_OPTIMUM,
     }
 
 
 def _plan(book: order_book.Book, selection, **extra) -> dict:
     selection = [int(x) for x in selection]
     blocks = book.orders["blocks"].to_numpy()
-    value = float(book.orders["value"].to_numpy() @ np.array(selection))
+    # Exactly rounded, unlike a BLAS dot product whose summation order differs between systems.
+    value = math.fsum(float(v) for v, bit in zip(book.orders["value"], selection, strict=True) if bit)
     return {
         "selection": selection,
         "blocks_used": int(blocks @ np.array(selection)),
@@ -131,7 +140,8 @@ def build_plan() -> dict:
     book = order_book.sample_books(order_book.build_context(), n_books=index + 1)[index]
     orders = book.orders
 
-    p1 = ideal["books"][index]["by_p"][str(ideal["chosen_p"])]
+    # Look the book up by its index, not by its position in the list.
+    p1 = next(b for b in ideal["books"] if b["index"] == index)["by_p"][str(ideal["chosen_p"])]
     plans = {
         "earliest_due_date": _plan(book, order_book.earliest_due_date(book).selection),
         "greedy_value_per_block": _plan(book, order_book.greedy_value_per_block(book).selection),
@@ -176,6 +186,9 @@ def build_plan() -> dict:
             "two_qubit_gates_p1": showcase_noisy["circuit"]["two_qubit_gates"],
             "depth_p1": showcase_noisy["circuit"]["depth"],
             "cvar_two_qubit_gates": showcase_cvar["circuit"]["two_qubit_gates"],
+            "cvar_p": cvar_noisy["p"],
+            "n_qaoa_books": ideal["n_books"],
+            "chosen_p": ideal["chosen_p"],
             "forecast_mae_days": forecast["gradient_boosting"]["mae_days"],
             "registered_mae_days": forecast["registered_lead_time"]["mae_days"],
         },
@@ -296,7 +309,7 @@ def load_labels(path: Path = LABELS_PATH) -> dict:
     return tomllib.loads(Path(path).read_text(encoding="utf-8"))
 
 
-def iter_labels(labels: dict, prefix: str = ""):
+def iter_labels(labels: dict, prefix: str = "") -> Iterator[tuple[str, str]]:
     """Yield every text of the labels, with its dotted key.
 
     Parameters
@@ -354,11 +367,16 @@ def display_values(plan: dict) -> dict[str, str]:
         "uniform_median_p_feasible": fmt_num(s["uniform_median_p_feasible"], 2),
         "qaoa_median_p_optimum": fmt_pct(s["qaoa_median_p_optimum"], 3),
         "two_qubit_gates_p1": str(s["two_qubit_gates_p1"]),
+        "n_qaoa_books": str(s["n_qaoa_books"]),
+        "chosen_p": str(s["chosen_p"]),
+        "cvar_p": str(s["cvar_p"]),
+        "n_allocations": str(plans["random"]["n_allocations"]),
         "depth_p1": str(s["depth_p1"]),
         "cvar_two_qubit_gates": str(s["cvar_two_qubit_gates"]),
         "fake_backend": s["fake_backend"],
         "greedy_hit_rate": fmt_pct(s["greedy_hit_rate"], 1),
         "edd_miss_rate": fmt_pct(s["edd_miss_rate"], 1),
+        "edd_hit_rate": fmt_pct(1.0 - s["edd_miss_rate"], 1),
     }
 
 

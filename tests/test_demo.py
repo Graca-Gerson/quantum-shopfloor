@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import itertools
 import json
+import re
 from pathlib import Path
 
 import numpy as np
@@ -61,8 +62,11 @@ def test_random_plan_is_the_average_over_the_plans_that_fit_the_overtime(showcas
     stats = demo.random_plan(showcase)
     assert stats["n_fitting"] == len(fitting)
     assert stats["expected_loss"] == pytest.approx(np.mean([demo.expected_loss(showcase, s) for s in fitting]))
-    assert stats["p_optimum"] == qaoa.UNIFORM_P_OPTIMUM
-    assert stats["p_feasible"] == pytest.approx(len(fitting) / 2**7)
+    # The pre-registered chance baseline draws among all 2^7 allocations; its fields say so.
+    assert stats["uniform_p_optimum"] == qaoa.UNIFORM_P_OPTIMUM
+    assert stats["uniform_p_feasible"] == pytest.approx(len(fitting) / 2**7)
+    assert stats["n_allocations"] == 2**7
+    assert "p_optimum" not in stats and "p_feasible" not in stats  # no unqualified name for two models
 
 
 # --- The plan artifact agrees with every result it comes from --------------------------------
@@ -97,8 +101,8 @@ def test_qaoa_plan_is_the_pre_registered_ideal_p1_decision(plan) -> None:
 
 def test_random_plan_matches_the_uniform_baseline_of_the_ideal_results(plan) -> None:
     uniform = _result("qaoa_ideal")["books"][plan["book_index"]]["uniform"]
-    assert plan["plans"]["random"]["p_optimum"] == pytest.approx(uniform["p_optimum"])
-    assert plan["plans"]["random"]["p_feasible"] == pytest.approx(uniform["p_feasible"])
+    assert plan["plans"]["random"]["uniform_p_optimum"] == pytest.approx(uniform["p_optimum"])
+    assert plan["plans"]["random"]["uniform_p_feasible"] == pytest.approx(uniform["p_feasible"])
 
 
 def test_losses_are_consistent_across_plans(plan) -> None:
@@ -136,9 +140,36 @@ def test_batch_and_method_summaries_come_from_the_result_files(plan) -> None:
     assert summary["registered_mae_days"] == pytest.approx(forecast["registered_lead_time"]["mae_days"])
 
 
+def _same(a, b, path: str = "plan") -> None:
+    """Exact for structure, integers and text; floats to 1e-12 relative (last-bit differences across systems)."""
+    if isinstance(a, dict):
+        assert set(a) == set(b), path
+        for key in a:
+            _same(a[key], b[key], f"{path}.{key}")
+    elif isinstance(a, list):
+        assert len(a) == len(b), path
+        for i, (x, y) in enumerate(zip(a, b, strict=True)):
+            _same(x, y, f"{path}[{i}]")
+    elif isinstance(a, float) or isinstance(b, float):
+        assert a == pytest.approx(b, rel=1e-12, abs=1e-15), path
+    else:
+        assert a == b, path
+
+
 def test_saved_plan_is_reproducible_from_the_code() -> None:
     # Drift guard: the file the app reads equals what the code derives today.
-    assert demo.build_plan() == demo.load_plan()
+    _same(demo.build_plan(), demo.load_plan())
+
+
+def test_plan_values_are_exactly_rounded_sums(plan) -> None:
+    # A BLAS dot product sums in a platform-dependent order (Windows and macOS differed in the
+    # last bit); math.fsum is exactly rounded, so every system gets the same value.
+    import math
+
+    values = [o["value"] for o in plan["orders"]]
+    for name in ("earliest_due_date", "greedy_value_per_block", "qaoa_ideal_p1", "optimum"):
+        p = plan["plans"][name]
+        assert p["value"] == math.fsum(v for v, bit in zip(values, p["selection"], strict=True) if bit), name
 
 
 def test_plan_file_has_no_local_paths_or_timestamps(plan) -> None:
@@ -205,6 +236,11 @@ def test_display_values_quote_the_measured_numbers(plan) -> None:
     assert v["two_qubit_gates_p1"] == "194" and v["depth_p1"] == "300" and v["cvar_two_qubit_gates"] == "666"
     assert v["forecast_mae_days"] == "1,01" and v["registered_mae_days"] == "1,63"
     assert v["plan_date"] == demo.fmt_date(plan["plan_date"])
+    ideal, cvar = _result("qaoa_ideal"), _result("qaoa_cvar_noisy")
+    assert v["n_qaoa_books"] == str(ideal["n_books"]) == "20"
+    assert v["chosen_p"] == str(ideal["chosen_p"]) == "1"
+    assert v["cvar_p"] == str(cvar["p"]) == "3"
+    assert v["n_allocations"] == str(2 ** len(plan["orders"])) == "128"
     assert v["capacity_hours"] == str(plan["capacity_blocks"] * plan["block_hours"])
 
 
@@ -264,3 +300,23 @@ def test_block_counts_use_singular_and_plural(plan, labels) -> None:
         expected = labels["row"]["block_one"] if row["blocks"] == 1 else labels["row"]["blocks_many"].format(**row)
         assert row["blocks_text"] == expected and expected in row["meta"]
     assert "1 blocos" not in " ".join(r["meta"] for r in rows)
+
+
+# Texts whose digits are words, not results: scene numbers and the singular forms.
+DIGITS_ALLOWED = {"scene_names[0]", "scene_names[1]", "scene_names[2]", "row.due_day", "row.block_one"}
+
+
+def test_labels_type_no_number_outside_placeholders(labels) -> None:
+    # A typed "20" or "p = 1" would go stale silently if the sub-batch or the depth changed.
+    offenders = []
+    for key, text in demo.iter_labels(labels):
+        bare = re.sub(r"\{[a-z_0-9]+\}", "", text)
+        if key not in DIGITS_ALLOWED and re.search(r"\d", bare):
+            offenders.append(key)
+    assert offenders == []
+
+
+def test_texts_name_which_random_baseline_they_quote(labels) -> None:
+    assert "{n_allocations}" in labels["scene2"]["qaoa_note"]  # chance over every allocation, not only those that fit
+    assert "{cvar_p}" in labels["scene3"]["lesson2_body"]  # 666 CZ belong to a deeper circuit
+    assert "{n_qaoa_books}" in labels["scene3"]["lesson1_body"]  # medians over the sub-batch

@@ -141,7 +141,7 @@ def _scene_plans(plan: dict, labels: dict, values: dict) -> str:
         parts.append(
             '<div class="qs-card"><div class="qs-row">'
             f'<span class="qs-plan-name"><i class="qs-dot" style="background:{color}"></i>'
-            f"{_e(labels['plans'][key])}</span>"
+            f"{_e(labels['plans'][key].format(**values))}</span>"
             f'<span class="qs-loss">{_e(card["loss"])}</span>'
             f'<span class="qs-meta">{_e(labels["plan_notes"][key])} · {_e(blocks)}{best}</span>'
             f'<span class="qs-loss-label">{_e(s2["loss_label"])}</span></div>'

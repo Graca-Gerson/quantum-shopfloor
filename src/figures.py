@@ -19,7 +19,7 @@ import json
 import statistics
 from pathlib import Path
 
-from src import order_book, qaoa, qubo
+from src import forecast, order_book, qaoa, qubo
 
 ROOT = Path(__file__).resolve().parents[1]
 FIRST_RUN_PATH = "results/qaoa_ideal_first_run.json"  # exact copy of the first ideal run (commit 6979d34)
@@ -37,7 +37,8 @@ def forecast_data() -> dict:
     -------
     dict
         ``chosen_model``, ``model_mae``, ``linear_mae``, ``registered_mae`` (days) and
-        ``model_ba``, ``linear_ba``, ``registered_ba`` (balanced accuracy of "late").
+        ``model_ba``, ``linear_ba``, ``registered_ba`` (balanced accuracy of "late"), and
+        ``test_share`` (the last share of orders in time, held out for the test).
     """
     metrics = _read("forecast_metrics")
     test = metrics["test_metrics"]
@@ -49,6 +50,7 @@ def forecast_data() -> dict:
         "model_ba": test["gradient_boosting"]["balanced_accuracy_late"],
         "linear_ba": test["linear_regression"]["balanced_accuracy_late"],
         "registered_ba": test["registered_lead_time"]["balanced_accuracy_late"],
+        "test_share": 1.0 - forecast.TRAIN_SHARE - forecast.VALIDATION_SHARE,
     }
 
 
@@ -59,7 +61,8 @@ def qaoa_vs_random_data() -> dict:
     -------
     dict
         Lists over the 20 books (``p_optimum``, ``p_feasible``, ``uniform_p_feasible``), the
-        medians reported in the results, and ``uniform_p_optimum``.
+        medians reported in the results, ``uniform_p_optimum``, ``n_books``, ``chosen_p`` and
+        ``n_orders`` (decisions per book, so chance is one in 2^n_orders).
     """
     ideal = _read("qaoa_ideal")
     p1 = [b["by_p"]["1"] for b in ideal["books"]]
@@ -72,6 +75,9 @@ def qaoa_vs_random_data() -> dict:
         "median_p_optimum": summary["median_p_optimum"],
         "median_p_feasible": summary["median_p_feasible"],
         "median_uniform_p_feasible": ideal["median_uniform_p_feasible"],
+        "n_books": ideal["n_books"],
+        "chosen_p": ideal["chosen_p"],
+        "n_orders": order_book.N_ORDERS_IN_BOOK,
     }
 
 
@@ -82,7 +88,8 @@ def hit_rate_data() -> list[dict]:
     -------
     list of dict
         ``key``, ``hit_rate``, ``mean_gap_pct`` and ``n_books`` for the three rules (whole batch)
-        and for the QAOA decision at p = 1 (the 20-book sub-batch it was run on).
+        and for the QAOA decision at the chosen depth (the sub-batch it was run on; its entry also
+        carries ``p``).
     """
     batch, ideal = _read("order_book_batch"), _read("qaoa_ideal")
     out = [
@@ -101,6 +108,7 @@ def hit_rate_data() -> list[dict]:
             "hit_rate": sum(m["decision_is_optimum"] for m in p1) / len(p1),
             "mean_gap_pct": statistics.mean(100.0 * (1.0 - m["decision_ratio"]) for m in p1),
             "n_books": len(p1),
+            "p": ideal["chosen_p"],
         }
     )
     return out
@@ -139,6 +147,9 @@ def circuit_data() -> dict:
         "cvar_two_qubit_gates": showcase_cvar["circuit"]["two_qubit_gates"],
         "cvar_depth": showcase_cvar["circuit"]["depth"],
         "fake_backend": noisy["fake_backend"],
+        "n_qubits": problem.n_qubits,
+        "p": noisy["p"],
+        "optimization_level": noisy["optimization_level"],
     }
 
 
@@ -153,6 +164,7 @@ def _run_summary(run: dict) -> dict:
         "median_p_optimum": run["summary_by_p"]["1"]["median_p_optimum"],
         "optimum_hits": run["summary_by_p"]["1"]["optimum_hits"],
         "verdict": run["verdict"],
+        "uniform_p_optimum": run["uniform_p_optimum"],
     }
 
 
@@ -164,7 +176,13 @@ def defect_data() -> dict:
     dict
         ``before`` and ``after``, each with per-book best energies for p = 1, 2, 3, the number
         of books whose energy rises with p, the median P(optimum) at p = 1, the optimum hits and
-        the verdict; ``official`` names the run the project reports (``"after"``).
+        the verdict and the chance baseline; ``official`` names the run the project reports
+        (``"after"``), and ``p_values`` the depths compared.
     """
     first = json.loads((ROOT / FIRST_RUN_PATH).read_text(encoding="utf-8"))
-    return {"before": _run_summary(first), "after": _run_summary(_read("qaoa_ideal")), "official": "after"}
+    return {
+        "before": _run_summary(first),
+        "after": _run_summary(_read("qaoa_ideal")),
+        "official": "after",
+        "p_values": list(qaoa.P_VALUES),
+    }

@@ -91,6 +91,12 @@ def test_the_suite_blocks_remote_connections_and_lookups() -> None:
         socket.create_connection(("192.0.2.1", 443), timeout=1)  # TEST-NET-1, never routable
     with pytest.raises(NetworkBlockedError):
         socket.getaddrinfo("quantum.cloud.ibm.com", 443)
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        with pytest.raises(NetworkBlockedError):  # the connect guard itself, without a name lookup
+            sock.connect(("192.0.2.1", 443))
+    finally:
+        sock.close()
     with pytest.raises(Exception, match="network access|host name lookup"):
         urllib.request.urlopen("https://quantum.cloud.ibm.com", timeout=1)
 
@@ -406,3 +412,38 @@ def _job(job_id: str, status: str, error: str | None = None):
     from fake_ibm_runtime import FakeJob
 
     return FakeJob(job_id_value=job_id, status_value=status, error=error)
+
+
+# --- Review follow-ups --------------------------------------------------------------------------
+
+
+def test_final_states_match_the_installed_runtime(run_ibm) -> None:
+    from fake_ibm_runtime import FINAL_STATES
+    from qiskit_ibm_runtime.runtime_job_v2 import RuntimeJobV2
+
+    assert run_ibm.FINAL_JOB_STATES == RuntimeJobV2.JOB_FINAL_STATES == FINAL_STATES
+
+
+def test_a_service_error_message_never_prints_an_instance_identifier(run_ibm, credentials) -> None:
+    _write_record(run_ibm, {"none": "fakejob00"})
+    # Assembled from parts: the repository's secret scan rejects a literal instance identifier.
+    leak = "failed for " + "crn" + ":v1:bluemix:public:quantum-computing:us-east:a/abc123:def456:: quota"
+    fake = FakeRuntime(jobs={"fakejob00": _job("fakejob00", "ERROR", error=leak)})
+    with pytest.raises(SystemExit) as stop:
+        _run(run_ibm, ["--retrieve", "--output", str(credentials / "run.json")], fake.module())
+    assert "crn:" not in stop.value.code and "abc123" not in stop.value.code
+    assert "fakejob00 (none) ended with status ERROR" in stop.value.code
+
+
+def test_reports_carry_the_submission_time_of_the_jobs(run_ibm, submitted, monkeypatch, tmp_path) -> None:
+    record = json.loads(submitted["jobs"].read_text(encoding="utf-8"))
+    report = json.loads(submitted["report"].read_text(encoding="utf-8"))
+    assert report["submitted_utc"] == record["submitted_utc"]
+    monkeypatch.setenv("IBM_QUANTUM_TOKEN", DUMMY_CREDENTIAL)
+    monkeypatch.setenv("IBM_QUANTUM_INSTANCE", DUMMY_INSTANCE)
+    _redirect_outputs(monkeypatch, run_ibm, tmp_path)
+    monkeypatch.setattr(run_ibm, "JOBS_PATH", submitted["jobs"])
+    fake = FakeRuntime(jobs=copy.deepcopy(submitted["fake"].jobs))
+    _run(run_ibm, ["--retrieve", "--output", str(tmp_path / "again.json")], fake.module())
+    again = json.loads((tmp_path / "again.json").read_text(encoding="utf-8"))
+    assert again["submitted_utc"] == record["submitted_utc"]  # evidence: when it ran, not when it was fetched

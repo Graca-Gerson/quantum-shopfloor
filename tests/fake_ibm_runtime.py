@@ -26,6 +26,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
+from qiskit import QuantumCircuit
 from qiskit.primitives.containers import BitArray, DataBin, PrimitiveResult, SamplerPubResult
 from qiskit_ibm_runtime.exceptions import RuntimeInvalidStateError, RuntimeJobFailureError, RuntimeJobNotFound
 from qiskit_ibm_runtime.options import SamplerOptions
@@ -34,7 +35,7 @@ FINAL_STATES = ("DONE", "CANCELLED", "ERROR")  # RuntimeJobV2.JOB_FINAL_STATES i
 DEVICE_TO_FAKE = {"ibm_kingston": "FakeKingston", "ibm_fez": "FakeFez", "ibm_marrakesh": "FakeMarrakesh"}
 
 
-def counts_for(circuit, shots: int, seed: int) -> dict[str, int]:
+def counts_for(circuit: QuantumCircuit, shots: int, seed: int) -> dict[str, int]:
     """Reproducible counts over the circuit's measured bits (any bitstring may appear).
 
     Parameters

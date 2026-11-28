@@ -15,7 +15,7 @@ setup = "{n_orders} ordens abertas pedem {blocks_requested} blocos. Há {capacit
 risk_header = "Risco de atraso previsto pela IA"
 risk_without = "sem reforço"
 risk_with = "com reforço"
-ai_note = "A IA erra o prazo em {forecast_mae_days} dia, em média; o prazo de cadastro erra {registered_mae_days}."
+ai_note = "A IA erra o tempo de produção em {forecast_mae_days} dia, em média; o tempo de cadastro erra {registered_mae_days} dias."
 question = "Onde pôr os {capacity_blocks} blocos para perder menos com atrasos?"
 
 [scene2]
@@ -25,19 +25,19 @@ random_blocks = "um plano qualquer que caiba"
 best_badge = "igual ao melhor plano"
 no_overtime = "Sem reforço: {loss_without_overtime}"
 optimum = "Melhor plano possível (força bruta): {optimum_loss}"
-qaoa_note = "P(ótimo) nesta carteira: {qaoa_p_optimum}. No sorteio: {uniform_p_optimum}."
+qaoa_note = "P(ótimo) nesta carteira: {qaoa_p_optimum}. Num sorteio entre os {n_allocations} planos: {uniform_p_optimum}."
 loss_note = "Perda esperada = soma de risco × custo do atraso de cada ordem, em unidades fictícias."
 showcase_note = "Uma carteira de ilustração, escolhida por regra registrada antes de rodar o QAOA."
 
 [scene3]
 title = "O que eu medi"
-scope = "{n_books} carteiras para as regras; 20 para o QAOA ideal, com p = 1."
+scope = "{n_books} carteiras para as regras; {n_qaoa_books} para o QAOA ideal, com p = {chosen_p}."
 lesson1_title = "O QAOA aprende a regra, não a qualidade"
-lesson1_body = "Põe {qaoa_median_p_feasible} da probabilidade em planos que cabem nas horas, contra {uniform_median_p_feasible} do sorteio. Mas sorteia o melhor plano tanto quanto o acaso: {qaoa_median_p_optimum} contra {uniform_p_optimum}."
+lesson1_body = "Põe {qaoa_median_p_feasible} da probabilidade em planos que cabem nas horas, contra {uniform_median_p_feasible} do sorteio. Mas sorteia o melhor plano tanto quanto o acaso: {qaoa_median_p_optimum} contra {uniform_p_optimum} (medianas de {n_qaoa_books} carteiras)."
 lesson2_title = "No chip, a conta fica cara"
-lesson2_body = "A regra das horas liga todos os qubits entre si. Num chip em que cada qubit só fala com os vizinhos, isso vira {two_qubit_gates_p1} portas CZ e profundidade {depth_p1}, já com p = 1 (simulador {fake_backend}). A variante CVaR chega a {cvar_two_qubit_gates} CZ."
+lesson2_body = "A regra das horas liga todos os qubits entre si. Num chip em que cada qubit só fala com os vizinhos, isso vira {two_qubit_gates_p1} portas CZ e profundidade {depth_p1}, já com p = {chosen_p} (simulador {fake_backend}). A análise CVaR, com p = {cvar_p}, chega a {cvar_two_qubit_gates} CZ."
 lesson3_title = "Um guloso simples ganha hoje"
-lesson3_body = "Valor por bloco acerta o melhor plano em {greedy_hit_rate} das carteiras. Prazo mais curto primeiro erra em {edd_miss_rate}."
+lesson3_body = "Valor por bloco acerta o melhor plano em {greedy_hit_rate} das carteiras. Prazo mais curto primeiro acerta em só {edd_hit_rate} (erra em {edd_miss_rate})."
 closing = "Minha opinião: a previsão já é terreno da IA clássica; decisões combinatórias em escala são onde o quântico pode importar no futuro. Hoje, ainda não."
 
 # Filled per order row (src/demo.py::order_rows).
@@ -55,13 +55,13 @@ blocks = "{blocks_used} de {capacity_blocks} blocos"
 [plans]
 earliest_due_date = "Prazo mais curto primeiro"
 greedy_value_per_block = "Guloso: valor por bloco"
-qaoa_ideal_p1 = "QAOA ideal, p = 1"
+qaoa_ideal_p1 = "QAOA ideal, p = {chosen_p}"
 random = "Sorteio"
 
 [plan_notes]
 earliest_due_date = "a regra de bolso do planejador"
 greedy_value_per_block = "regra clássica da mochila"
-qaoa_ideal_p1 = "o plano mais provável do circuito"
+qaoa_ideal_p1 = "o plano viável mais provável do circuito"
 random = "média dos planos que cabem"
 
 [families]

@@ -57,7 +57,7 @@ def test_scene_2_compares_the_four_plans_with_their_losses(plan, values) -> None
     labels = demo.load_labels()
     _, html = _render("2")
     for card in demo.plan_cards(plan):
-        assert labels["plans"][card["key"]] in html and card["loss"] in html
+        assert labels["plans"][card["key"]].format(**values) in html and card["loss"] in html
     assert values["optimum_loss"] in html and values["loss_without_overtime"] in html
     assert values["qaoa_p_optimum"] in html and values["uniform_p_optimum"] in html
 

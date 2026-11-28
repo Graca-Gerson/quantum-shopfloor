@@ -50,7 +50,7 @@ NAMES = {
     "greedy_value_per_block": "Greedy: value per block",
     "highest_risk": "Highest risk first",
     "earliest_due_date": "Earliest due date first",
-    "qaoa_ideal_p1": "QAOA, ideal, p = 1",
+    "qaoa_ideal_p1": "QAOA, ideal, p = {p}",
 }
 
 
@@ -170,7 +170,8 @@ def fig1_forecast(fmt: str) -> Figure:
     fig, (mae, ba), size = _canvas(
         fmt,
         "AI predicts lead times better than the registered value",
-        "Test set: the last 20 % of orders in time, never seen in training. Example Factory (fictional).",
+        f"Test set: the last {100 * d['test_share']:.0f} % of orders in time, never seen in training. "
+        "Example Factory (fictional).",
         "Balanced accuracy of the registered lead time is 0.50 by construction: the due date is the registered lead "
         f"time plus a buffer, so it never predicts a delay. Linear regression (not chosen on validation): MAE "
         f"{d['linear_mae']:.2f} day, balanced accuracy {d['linear_ba']:.2f}.",
@@ -206,11 +207,13 @@ def fig2_qaoa_vs_random(fmt: str) -> Figure:
     fig, (feas, opt), size = _canvas(
         fmt,
         "QAOA learns the rule, not the quality",
-        "Ideal simulator, p = 1, 20 books. Each dot is one book; the white tick and the number mark the median.",
+        f"Ideal simulator, p = {d['chosen_p']}, {d['n_books']} books. Each dot is one book; the white tick and the "
+        "number mark the median.",
         "P(feasible): probability of an allocation that fits the overtime. P(optimum): probability of the best "
-        "allocation. Random guessing finds the optimum with probability 1/2^7, the same value in all 20 books.",
+        f"allocation. Random guessing finds the optimum with probability 1/2^{d['n_orders']}, the same value in all "
+        f"{d['n_books']} books.",
     )
-    rows = [("QAOA, p = 1", COLOR["qaoa"]), ("Random guessing", COLOR["reference"])]
+    rows = [(f"QAOA, p = {d['chosen_p']}", COLOR["qaoa"]), ("Random guessing", COLOR["reference"])]
     _strip(
         feas,
         rows,
@@ -227,7 +230,7 @@ def fig2_qaoa_vs_random(fmt: str) -> Figure:
         rows,
         [[100 * p for p in d["p_optimum"]], [100 * p for p in uniform]],
         [100 * d["median_p_optimum"], 100 * d["uniform_p_optimum"]],
-        [_pct(d["median_p_optimum"], 3), f"{_pct(d['uniform_p_optimum'], 3)} (1/2^7)"],
+        [_pct(d["median_p_optimum"], 3), f"{_pct(d['uniform_p_optimum'], 3)} (1/2^{d['n_orders']})"],
         (0, 2.0),
         size["sub"],
     )
@@ -261,7 +264,7 @@ def fig3_hit_rate(fmt: str) -> Figure:
         "its decision being the most probable allocation that fits the overtime. Earliest due date first misses "
         f"the optimum in {_pct(1 - data[2]['hit_rate'])} of the books.",
     )
-    labels = [f"{NAMES[m['key']]} (n = {m['n_books']})" for m in data]
+    labels = [f"{NAMES[m['key']].format(p=m.get('p'))} (n = {m['n_books']})" for m in data]
     colors = [COLOR["qaoa" if m["key"] == "qaoa_ideal_p1" else m["key"]] for m in data]
     _hbars(
         hit,
@@ -292,16 +295,17 @@ def fig4_circuit_cost(fmt: str) -> Figure:
     fig, (ax,), size = _canvas(
         fmt,
         "On a chip's layout the circuit gets expensive",
-        f"The capacity penalty couples all 11 qubits pairwise ({d['couplings']} couplings, two CZ each). "
-        "A heavy-hex chip only couples neighbours, so routing adds SWAPs. Showcase book, transpiled at level 3.",
-        f"Depth after transpilation: {d['depth_p1']} for p = 1, {d['cvar_depth']} for the CVaR circuit "
+        f"The capacity penalty couples all {d['n_qubits']} qubits pairwise ({d['couplings']} couplings, two CZ "
+        "each). A heavy-hex chip only couples neighbours, so routing adds SWAPs. Showcase book, transpiled at "
+        f"level {d['optimization_level']}.",
+        f"Depth after transpilation: {d['depth_p1']} for p = {d['p']}, {d['cvar_depth']} for the CVaR circuit "
         f"(p = {d['cvar_p']}, a secondary analysis decided after the primary result). Backend: {d['fake_backend']}, "
         "a noisy simulator of an IBM Heron processor.",
         n_panels=1,
     )
     labels = [
-        "QAOA p = 1, all-to-all (before routing)",
-        f"QAOA p = 1 on {d['fake_backend']}",
+        f"QAOA p = {d['p']}, all-to-all (before routing)",
+        f"QAOA p = {d['p']} on {d['fake_backend']}",
         f"CVaR p = {d['cvar_p']} on {d['fake_backend']}",
     ]
     values = [d["logical_two_qubit_gates_p1"], d["two_qubit_gates_p1"], d["cvar_two_qubit_gates"]]
@@ -317,10 +321,14 @@ def fig5_angle_defect(fmt: str) -> Figure:
     fig, (first, fixed), size = _canvas(
         fmt,
         "A mistake I made, found by a test and corrected",
-        "Best expected energy per book for p = 1, 2, 3. Depth p + 1 contains depth p, so the energy can only fall.",
-        f"Cause: the search drew β from [0, π/2], half its period; corrected to [0, π). Median P(optimum) at p = 1: "
-        f"{_pct(before['median_p_optimum'], 3)} (first run) and {_pct(after['median_p_optimum'], 3)} (official); "
-        f"verdict {before['verdict']} → {after['verdict']}. Both runs are kept in results/.",
+        f"Best expected energy per book for p = {', '.join(map(str, d['p_values']))}. Depth p + 1 contains depth p, "
+        "so the energy can never rise.",
+        "Cause: the search drew β from [0, π/2], half its period; corrected to [0, π). Median P(optimum) at "
+        f"p = {d['p_values'][0]}: {_pct(before['median_p_optimum'], 3)} (first run) and "
+        f"{_pct(after['median_p_optimum'], 3)} (official), against {_pct(after['uniform_p_optimum'], 3)} for random "
+        "guessing: the verdict moved only because the median crossed chance by a margin indistinguishable from it, "
+        f"so {before['verdict']} → {after['verdict']} by the letter of the table, not a success. "
+        "Both runs are kept in results/.",
         left_ticks=True,
         legend=True,
     )
@@ -328,11 +336,11 @@ def fig5_angle_defect(fmt: str) -> Figure:
         for energies in run["energies"]:
             rises = any(b > a + 1e-9 for a, b in zip(energies, energies[1:], strict=False))
             color, z = (COLOR["rises"], 3) if rises else (COLOR["reference"], 2)
-            ax.plot([1, 2, 3], energies, color=color, linewidth=2, alpha=0.9, zorder=z, solid_capstyle="round")
-        ax.set_xticks([1, 2, 3], ["p = 1", "p = 2", "p = 3"], color=INK)
+            ax.plot(d["p_values"], energies, color=color, linewidth=2, alpha=0.9, zorder=z, solid_capstyle="round")
+        ax.set_xticks(d["p_values"], [f"p = {p}" for p in d["p_values"]], color=INK)
         ax.grid(axis="y", color=GRID, linewidth=1)
         ax.grid(axis="x", visible=False)
-        ax.set_xlim(0.85, 3.15)
+        ax.set_xlim(d["p_values"][0] - 0.15, d["p_values"][-1] + 0.15)
         _panel_title(ax, f"{name}: rises in {run['non_monotone']} of {len(run['energies'])}", size["sub"])
     shared = [e for run in (before, after) for book in run["energies"] for e in book]
     for ax in (first, fixed):
@@ -381,8 +389,9 @@ def social_preview() -> Figure:
         linespacing=1.25,
     )
     facts = [
-        f"AI: {fc['model_mae']:.2f} vs {fc['registered_mae']:.2f} days of lead-time error",
-        f"QAOA: P(optimum) {_pct(qr['median_p_optimum'], 3)} vs {_pct(qr['uniform_p_optimum'], 3)} random",
+        f"AI: {fc['model_mae']:.2f}-day lead-time error vs {fc['registered_mae']:.2f} for the registered value",
+        f"QAOA (ideal, median of {qr['n_books']} books): P(optimum) {_pct(qr['median_p_optimum'], 3)} vs "
+        f"{_pct(qr['uniform_p_optimum'], 3)} random",
         f"Greedy rule: optimal in {_pct(greedy['hit_rate'])} of books (earliest due date: {_pct(edd['hit_rate'])})",
     ]
     for i, text in enumerate(facts):
