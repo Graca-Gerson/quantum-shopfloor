@@ -287,8 +287,9 @@ def test_display_values_say_how_qaoa_fits_the_overtime(plan) -> None:
     assert v["qaoa_blocks_used"] == str(qaoa_plan["blocks_used"]) == "3"
     assert v["qaoa_idle_blocks"] == str(plan["capacity_blocks"] - qaoa_plan["blocks_used"]) == "5"
     assert v["qaoa_p_decision"] == demo.fmt_pct(qaoa_plan["p_decision"], 1) == "1,6%"
-    assert v["qaoa_median_mean_blocks"] == demo.fmt_num(s["qaoa_median_mean_blocks"], 1) == "5,7"
-    assert v["uniform_median_mean_blocks"] == demo.fmt_num(s["uniform_median_mean_blocks"], 1) == "7,8"
+    # Two decimals everywhere (screen, figure, docs): the chance median is exactly 7.75, half the blocks.
+    assert v["qaoa_median_mean_blocks"] == demo.fmt_num(s["qaoa_median_mean_blocks"], 2) == "5,71"
+    assert v["uniform_median_mean_blocks"] == demo.fmt_num(s["uniform_median_mean_blocks"], 2) == "7,75"
     assert v["qaoa_max_decision_blocks"] == str(s["qaoa_max_decision_blocks"]) == "4"
 
 

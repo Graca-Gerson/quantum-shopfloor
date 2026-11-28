@@ -438,8 +438,8 @@ def display_values(plan: dict) -> dict[str, str]:
         "qaoa_blocks_used": str(plans["qaoa_ideal_p1"]["blocks_used"]),
         "qaoa_idle_blocks": str(plan["capacity_blocks"] - plans["qaoa_ideal_p1"]["blocks_used"]),
         "qaoa_p_decision": fmt_pct(plans["qaoa_ideal_p1"]["p_decision"], 1),
-        "qaoa_median_mean_blocks": fmt_num(s["qaoa_median_mean_blocks"], 1),
-        "uniform_median_mean_blocks": fmt_num(s["uniform_median_mean_blocks"], 1),
+        "qaoa_median_mean_blocks": fmt_num(s["qaoa_median_mean_blocks"], 2),
+        "uniform_median_mean_blocks": fmt_num(s["uniform_median_mean_blocks"], 2),
         "qaoa_max_decision_blocks": str(s["qaoa_max_decision_blocks"]),
     }
 

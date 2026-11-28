@@ -79,7 +79,9 @@ def test_qaoa_versus_random_figure_prints_the_block_counts() -> None:
     for fmt in make_figures.FORMATS:
         fig = make_figures.fig2_qaoa_vs_random(fmt)
         text = " ".join(" ".join(t.get_text().split()) for t in fig.findobj(matplotlib.text.Text))  # undo wrapping
-        assert f"{d['median_mean_blocks']:.1f} blocks" in text and f"{d['uniform_median_mean_blocks']:.1f}" in text
+        # Same two decimals as the demo and the docs.
+        assert f"{d['median_mean_blocks']:.2f} blocks" in text and f"{d['uniform_median_mean_blocks']:.2f}" in text
+        assert "5.71 blocks" in text and "7.75" in text
         assert f"{d['max_decision_blocks']} of the {d['capacity_blocks']} blocks" in text
         make_figures.plt.close(fig)
 
