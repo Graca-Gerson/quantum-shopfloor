@@ -1,0 +1,71 @@
+# Every text of the "Plano do dia" demo, in Portuguese (the code and docs stay in English).
+# Placeholders in braces are filled by src/demo.py::display_values from results/demo_plan.json,
+# so no number on screen is typed here.
+
+thesis = "A IA prevê. O quântico ainda não decide, e eu medi por quê."
+page_title = "Plano do dia · Fábrica Exemplo"
+factory = "Fábrica Exemplo"
+fictional_note = "Fábrica fictícia, dados sintéticos. Sem vantagem quântica: um resultado medido e honesto."
+scene_picker = "Cena"
+scene_names = ["1 · A carteira", "2 · Os planos", "3 · O que eu medi"]
+
+[scene1]
+title = "A carteira do dia · {plan_date}"
+setup = "{n_orders} ordens abertas pedem {blocks_requested} blocos. Há {capacity_blocks} blocos de reforço ({capacity_hours} h)."
+risk_header = "Risco de atraso previsto pela IA"
+risk_without = "sem reforço"
+risk_with = "com reforço"
+ai_note = "A IA erra o prazo em {forecast_mae_days} dia, em média; o prazo de cadastro erra {registered_mae_days}."
+question = "Onde pôr os {capacity_blocks} blocos para perder menos com atrasos?"
+
+[scene2]
+title = "Onde pôr as {capacity_hours} h"
+loss_label = "perda esperada"
+random_blocks = "um plano qualquer que caiba"
+best_badge = "igual ao melhor plano"
+no_overtime = "Sem reforço: {loss_without_overtime}"
+optimum = "Melhor plano possível (força bruta): {optimum_loss}"
+qaoa_note = "P(ótimo) nesta carteira: {qaoa_p_optimum}. No sorteio: {uniform_p_optimum}."
+loss_note = "Perda esperada = soma de risco × custo do atraso de cada ordem, em unidades fictícias."
+showcase_note = "Uma carteira de ilustração, escolhida por regra registrada antes de rodar o QAOA."
+
+[scene3]
+title = "O que eu medi"
+scope = "{n_books} carteiras para as regras; 20 para o QAOA ideal, com p = 1."
+lesson1_title = "O QAOA aprende a regra, não a qualidade"
+lesson1_body = "Põe {qaoa_median_p_feasible} da probabilidade em planos que cabem nas horas, contra {uniform_median_p_feasible} do sorteio. Mas sorteia o melhor plano tanto quanto o acaso: {qaoa_median_p_optimum} contra {uniform_p_optimum}."
+lesson2_title = "No chip, a conta fica cara"
+lesson2_body = "A regra das horas liga todos os qubits entre si. Num chip em que cada qubit só fala com os vizinhos, isso vira {two_qubit_gates_p1} portas CZ e profundidade {depth_p1}, já com p = 1 (simulador {fake_backend}). A variante CVaR chega a {cvar_two_qubit_gates} CZ."
+lesson3_title = "Um guloso simples ganha hoje"
+lesson3_body = "Valor por bloco acerta o melhor plano em {greedy_hit_rate} das carteiras. Prazo mais curto primeiro erra em {edd_miss_rate}."
+closing = "Minha opinião: a previsão já é terreno da IA clássica; decisões combinatórias em escala são onde o quântico pode importar no futuro. Hoje, ainda não."
+
+# Filled per order row (src/demo.py::order_rows).
+[row]
+due_days = "{days_to_due} dias"
+due_day = "1 dia"
+meta = "{family} · cliente {customer_tier} · vence em {due} · {blocks_text}"
+block_one = "1 bloco"
+blocks_many = "{blocks} blocos"
+
+# Filled per plan card (src/demo.py::plan_cards) plus the screen values.
+[card]
+blocks = "{blocks_used} de {capacity_blocks} blocos"
+
+[plans]
+earliest_due_date = "Prazo mais curto primeiro"
+greedy_value_per_block = "Guloso: valor por bloco"
+qaoa_ideal_p1 = "QAOA ideal, p = 1"
+random = "Sorteio"
+
+[plan_notes]
+earliest_due_date = "a regra de bolso do planejador"
+greedy_value_per_block = "regra clássica da mochila"
+qaoa_ideal_p1 = "o plano mais provável do circuito"
+random = "média dos planos que cabem"
+
+[families]
+housings = "carcaças"
+assemblies = "conjuntos"
+brackets = "suportes"
+shafts = "eixos"

@@ -1,0 +1,14 @@
+# Settings for "streamlit run app/streamlit_app.py" from the repository root.
+
+[browser]
+# No usage statistics leave the computer while the demo runs.
+gatherUsageStats = false
+
+[theme]
+# Dark surfaces of the demo; the primary colour is the neutral ink, so the scene picker
+# does not borrow a status colour (Streamlit's default red reads as an alert).
+base = "dark"
+primaryColor = "#efefef"
+backgroundColor = "#0b0b0b"
+secondaryBackgroundColor = "#191919"
+textColor = "#efefef"
