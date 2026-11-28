@@ -1,27 +1,17 @@
-"""Tests for the real-hardware script (scripts/run_ibm.py), using only its --simulate mode.
+"""Tests for the real-hardware script (scripts/run_ibm.py): plan, estimate, records and --simulate.
 
-No test reaches IBM: the hardware path is checked up to the point where it needs credentials.
+The hardware mode and --retrieve are tested in test_run_ibm_hardware.py, against an offline
+double of the runtime. No test reaches IBM: conftest.py blocks the network for the whole suite.
 """
 
 from __future__ import annotations
 
-import importlib.util
 import json
-import sys
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-
-
-@pytest.fixture(scope="module")
-def run_ibm():
-    spec = importlib.util.spec_from_file_location("run_ibm", ROOT / "scripts" / "run_ibm.py")
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module  # dataclasses resolve annotations through sys.modules
-    spec.loader.exec_module(module)
-    return module
 
 
 def test_only_the_primary_p1_qaoa_goes_to_hardware(run_ibm, tmp_path) -> None:

@@ -28,6 +28,7 @@ import os
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
+from types import ModuleType
 
 import numpy as np
 
@@ -54,6 +55,7 @@ MITIGATION_SETTINGS = {
     "none": {"dynamical_decoupling": False, "twirling": False},
     "dd_twirling": {"dynamical_decoupling": True, "twirling": True},
 }
+FINAL_JOB_STATES = ("DONE", "CANCELLED", "ERROR")  # RuntimeJobV2.JOB_FINAL_STATES in 0.52.1
 
 
 # --- What to run -----------------------------------------------------------------------------
@@ -153,8 +155,23 @@ def estimate_quantum_seconds(circuits: list[dict], backend, shots: int, n_settin
 # --- Where to run ----------------------------------------------------------------------------
 
 
-def get_service():
+def _runtime_module(runtime: ModuleType | None) -> ModuleType:
+    """Return ``qiskit_ibm_runtime``, or the stand-in a test passes (same class names)."""
+    if runtime is not None:
+        return runtime
+    import qiskit_ibm_runtime
+
+    return qiskit_ibm_runtime
+
+
+def get_service(runtime: ModuleType | None = None):
     """Connect to IBM Quantum with credentials from the environment only.
+
+    Parameters
+    ----------
+    runtime : module, optional
+        Provider of ``QiskitRuntimeService`` (default: ``qiskit_ibm_runtime``). Tests pass an
+        offline stand-in; in production nothing is passed.
 
     Returns
     -------
@@ -164,14 +181,13 @@ def get_service():
     Raises
     ------
     SystemExit
-        If IBM_QUANTUM_TOKEN or IBM_QUANTUM_INSTANCE is missing (no request is made).
+        If IBM_QUANTUM_TOKEN or IBM_QUANTUM_INSTANCE is missing. The check comes before the
+        service is created, so no request is made.
     """
     missing = [name for name in ("IBM_QUANTUM_TOKEN", "IBM_QUANTUM_INSTANCE") if not os.environ.get(name)]
     if missing:
         raise SystemExit(f"set {' and '.join(missing)} in the environment (see .env.example)")
-    from qiskit_ibm_runtime import QiskitRuntimeService
-
-    return QiskitRuntimeService(
+    return _runtime_module(runtime).QiskitRuntimeService(
         channel=CHANNEL, token=os.environ["IBM_QUANTUM_TOKEN"], instance=os.environ["IBM_QUANTUM_INSTANCE"]
     )
 
@@ -198,10 +214,8 @@ def choose_hardware_backend(service, requested: str | None = None):
     return backends[qaoa.choose_fake_backend(summaries)], summaries
 
 
-def _sampler(backend, setting: str, shots: int, simulate: bool):
-    from qiskit_ibm_runtime import SamplerV2
-
-    sampler = SamplerV2(mode=backend)  # job mode: the Open Plan does not allow sessions
+def _sampler(backend, setting: str, shots: int, simulate: bool, runtime: ModuleType | None = None):
+    sampler = _runtime_module(runtime).SamplerV2(mode=backend)  # job mode: the Open Plan does not allow sessions
     sampler.options.default_shots = shots
     if MITIGATION_SETTINGS[setting]["dynamical_decoupling"]:
         sampler.options.dynamical_decoupling.enable = True
@@ -405,18 +419,27 @@ def _report(
 # --- Entry point -----------------------------------------------------------------------------
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None, *, runtime: ModuleType | None = None) -> int:
     """Command-line entry point.
 
     Parameters
     ----------
     argv : list of str, optional
         Arguments (default: ``sys.argv[1:]``).
+    runtime : module, optional
+        Provider of ``QiskitRuntimeService`` and ``SamplerV2`` (default: ``qiskit_ibm_runtime``).
+        Only the tests pass it, with an offline stand-in; the command line never does.
 
     Returns
     -------
     int
         Exit status: 0 on success, 1 if the user declines the submission.
+
+    Raises
+    ------
+    SystemExit
+        With a one-line message (no traceback) when credentials are missing, the quota or the
+        job record forbids the submission, or a job fails or is not ready.
     """
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--simulate", action="store_true", help="rehearse on the fake Kingston backend, locally")
@@ -436,7 +459,7 @@ def main(argv: list[str] | None = None) -> int:
         summaries = {SIMULATED_BACKEND: qaoa.calibration_summary(backend)}
         mode, output = "simulate", args.output or SIMULATED_PATH
     else:
-        service = get_service()
+        service = get_service(runtime)
         if args.retrieve:
             return _retrieve(service, args.output or HARDWARE_PATH)
         backend, summaries = choose_hardware_backend(service, args.backend)
@@ -458,7 +481,8 @@ def main(argv: list[str] | None = None) -> int:
 
     jobs, job_ids = {}, {}
     for setting in MITIGATION_SETTINGS:
-        jobs[setting] = _sampler(backend, setting, args.shots, mode == "simulate").run([c["circuit"] for c in circuits])
+        sampler = _sampler(backend, setting, args.shots, mode == "simulate", runtime)
+        jobs[setting] = sampler.run([c["circuit"] for c in circuits])
         job_ids[setting] = jobs[setting].job_id()
         if mode == "hardware":  # saved after every submission: a later failure cannot lose this ID
             save_job_record(
@@ -472,8 +496,13 @@ def main(argv: list[str] | None = None) -> int:
                 summaries,
                 estimate,
             )
-            print(f"job ID saved to {JOBS_PATH.relative_to(ROOT)}: {setting} = {job_ids[setting]}")
-    results = {setting: (job_ids[setting], list(job.result())) for setting, job in jobs.items()}
+            print(f"job ID saved to {JOBS_PATH.name}: {setting} = {job_ids[setting]}")
+    # result() waits for the job; on hardware the IDs are already saved, so a failure here is
+    # reported in one line and the jobs can still be inspected later with --retrieve.
+    hint = (
+        f"; the job IDs are saved in {JOBS_PATH.name}: check them later with --retrieve" if mode == "hardware" else ""
+    )
+    results = {setting: (job_ids[setting], _wait_for_result(setting, job, hint)) for setting, job in jobs.items()}
     problems = [(c["index"], c["problem"]) for c in circuits]
     report = _report(mode, backend.name, args.shots, problems, info, results, summaries, estimate)
     Path(output).write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
@@ -481,19 +510,102 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
+def _ended_message(setting: str, job) -> str:
+    reason = job.error_message()
+    return f"job {job.job_id()} ({setting}) ended with status {job.status()}" + (f": {reason}" if reason else "")
+
+
+def _wait_for_result(setting: str, job, hint: str = "") -> list:
+    """Wait for a submitted job and return its pub results, or stop with a one-line message.
+
+    Parameters
+    ----------
+    setting : str
+        Mitigation setting of the job (for the message).
+    job : qiskit_ibm_runtime.RuntimeJobV2
+        A job just submitted.
+    hint : str, optional
+        Appended to the message (where the job IDs are saved).
+
+    Returns
+    -------
+    list
+        One ``SamplerPubResult`` per circuit.
+
+    Raises
+    ------
+    SystemExit
+        If the job failed, was cancelled or ran out of time.
+    """
+    from qiskit_ibm_runtime.exceptions import (
+        RuntimeInvalidStateError,
+        RuntimeJobFailureError,
+        RuntimeJobMaxTimeoutError,
+    )
+
+    try:
+        return list(job.result())
+    except (RuntimeJobFailureError, RuntimeInvalidStateError, RuntimeJobMaxTimeoutError):
+        raise SystemExit(_ended_message(setting, job) + hint) from None
+
+
+def _fetch_finished(service, setting: str, job_id: str) -> list:
+    """Fetch a saved job without waiting: only a DONE job has results to collect.
+
+    Parameters
+    ----------
+    service : qiskit_ibm_runtime.QiskitRuntimeService
+        Authenticated service.
+    setting : str
+        Mitigation setting of the job (for the message).
+    job_id : str
+        Saved job ID.
+
+    Returns
+    -------
+    list
+        One ``SamplerPubResult`` per circuit.
+
+    Raises
+    ------
+    SystemExit
+        If the ID is unknown, the job failed or was cancelled, or it is still queued or running.
+        The status is read before ``result()``, which in qiskit-ibm-runtime 0.52.1 waits with no
+        time limit: a queued job would otherwise keep --retrieve waiting indefinitely.
+    """
+    from qiskit_ibm_runtime.exceptions import RuntimeJobNotFound
+
+    try:
+        job = service.job(job_id)
+    except RuntimeJobNotFound:
+        raise SystemExit(f"job {job_id} ({setting}) was not found by the service: check {JOBS_PATH.name}") from None
+    status = job.status()
+    if status in FINAL_JOB_STATES and status != "DONE":
+        raise SystemExit(_ended_message(setting, job))
+    if status != "DONE":
+        raise SystemExit(f"job {job_id} ({setting}) is still {status}: run --retrieve again later")
+    return list(job.result())
+
+
 def _retrieve(service, output: Path) -> int:
     """Rebuild the hardware report from the saved job IDs, without transpiling again.
 
     The circuit cost and the calibration summaries come from the record written at submission,
-    so the report describes exactly what ran.
+    so the report describes exactly what ran. Every job is checked before the report is
+    written, so a partial report is never saved.
     """
+    if not JOBS_PATH.exists():
+        raise SystemExit(f"no job record ({JOBS_PATH.name}): submit first with python scripts/run_ibm.py")
     record = json.loads(JOBS_PATH.read_text(encoding="utf-8"))
     plan = load_plan()
     if plan["book_indices"][: len(record["book_indices"])] != record["book_indices"]:
         raise SystemExit("saved book order does not match the plan")
     books = order_book.sample_books(order_book.build_context(), n_books=qaoa.N_IDEAL_BOOKS)
     problems = [(i, qaoa.prepare(qubo.from_book(books[i]))) for i in record["book_indices"]]
-    results = {setting: (job_id, list(service.job(job_id).result())) for setting, job_id in record["jobs"].items()}
+    # The record is saved with sorted keys; follow MITIGATION_SETTINGS so the rebuilt report lists
+    # the runs in the same order as the report written at submission.
+    saved = [(setting, record["jobs"][setting]) for setting in MITIGATION_SETTINGS if setting in record["jobs"]]
+    results = {setting: (job_id, _fetch_finished(service, setting, job_id)) for setting, job_id in saved}
     report = _report(
         "hardware",
         record["backend"],
