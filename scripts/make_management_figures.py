@@ -70,12 +70,13 @@ def _figure(title: str, subtitle: str, note: str) -> Figure:
     fig = plt.figure(figsize=(width / DPI, height / DPI), dpi=DPI, facecolor=SURFACE)
     margin = 0.05
     title_text = _fit(fig, title, 22, 1 - 2 * margin, bold=True)
-    if "\n" in title_text:
-        # The subtitle and the plot bands sit at fixed heights below a one-line title.
-        raise ValueError(f"title does not fit on one line: {title!r}")
     fig.text(margin, 0.955, title_text, color=INK, fontsize=22, fontweight="bold", va="top")
     fig.text(margin, 0.885, _fit(fig, subtitle, 13, 1 - 2 * margin), color=INK_2, fontsize=13, va="top")
-    fig.text(margin, 0.025, _fit(fig, note, 11, 1 - 2 * margin), color=INK_2, fontsize=11, va="bottom")
+    note_text = _fit(fig, note, 11, 1 - 2 * margin)
+    if "\n" in title_text + note_text:
+        # The subtitle and the plot bands sit at fixed heights between a one-line title and a one-line note.
+        raise ValueError(f"title or note does not fit on one line: {title!r} / {note!r}")
+    fig.text(margin, 0.025, note_text, color=INK_2, fontsize=11, va="bottom")
     return fig
 
 
@@ -120,8 +121,7 @@ def macro_process() -> Figure:
         "Macro process: the project and the daily plan",
         "Top: the project, step by step. Bottom: the fictional factory's daily overtime decision, today (AS IS) "
         "and with the forecast and the value per block (TO BE).",
-        "Grey boxes: today's process. White boxes: the proposed one. "
-        "QAOA stays an experiment; a simple greedy rule makes the choice today.",
+        "AS IS: the daily decision today. TO BE: with the forecast and the value per block; QAOA stays an experiment.",
     )
     # Bands from top to bottom: (label, steps, text key, detail key, box edge, box bottom, box height).
     rows = [
@@ -194,7 +194,8 @@ def gut_matrix() -> Figure:
     top = management.GUT_MAX**3
     fig = _figure(
         "GUT matrix: which project risk to act on first",
-        "Score = gravity x urgency x tendency, each from 1 to 5 (maximum 125). Blue: open risk. Grey: closed.",
+        "Score = gravity x urgency x tendency, each from 1 to 5 (maximum 125). "
+        "Blue: open risk. Grey: closed, listed last.",
         "Scores are the author's judgement on 2026-11-29, recorded in docs/management/tasks.csv.",
     )
     ax = fig.add_axes((0.05, 0.13, 0.88, 0.66))
@@ -233,7 +234,7 @@ def raci() -> Figure:
         "RACI: who does what in this one-person project",
         "R responsible · A accountable · C consulted · I informed · A/R accountable and doing the work. "
         "Roles, not people: the author holds the product-owner and developer roles.",
-        "Critical steps (formulation, real run, merge) always pass an independent review. Empty cell: no part.",
+        "Every pull request passes an independent review before the merge. Empty cell: no part.",
     )
     left, top, bottom = 0.05, 0.80, 0.10
     name_w = 0.36

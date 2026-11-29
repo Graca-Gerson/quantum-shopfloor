@@ -1,7 +1,7 @@
 # RACI matrix
 
 Who does what, by role. This is a one-person project: the author holds the product-owner and
-developer roles, and the critical steps pass an independent review. The content lives in
+developer roles, and every pull request passes an independent review before the merge. The content lives in
 [`diagrams.toml`](diagrams.toml); the table and the figure are generated from it.
 
 ![RACI matrix by role](figures/raci.png)
@@ -23,7 +23,7 @@ developer roles, and the critical steps pass an independent review. The content 
 |---|---|
 | Product owner | The author: problem framing, decisions and merges |
 | Developer | The author, with the help of AI assistants |
-| Reviewer | Independent review with a clean context before each pull request |
+| Reviewer | An AI assistant in a fresh session, guided and checked by the author, before each pull request |
 | IBM Quantum hardware provider | Runs the submitted jobs on real hardware (S2 only) |
 | CI | Tests, lint and secret scan on every pull request |
 

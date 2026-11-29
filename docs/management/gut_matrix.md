@@ -1,7 +1,7 @@
 # GUT matrix
 
-The project risks, ranked by GUT (gravity × urgency × tendency). Scores and statuses come from
-[`tasks.csv`](tasks.csv); the table and the figure are generated from it.
+The project risks, ranked by GUT (gravity × urgency × tendency), open risks first. Scores and
+statuses come from [`tasks.csv`](tasks.csv); the table and the figure are generated from it.
 
 ![GUT matrix of the project risks](figures/gut_matrix.png)
 
@@ -20,27 +20,27 @@ The project risks, ranked by GUT (gravity × urgency × tendency). Scores and st
 <!-- generated:gut -->
 | Rank | Code | Risk | G | U | T | Score (G×U×T) | Status |
 |:---:|:---:|---|:---:|:---:|:---:|:---:|:---:|
-| 1 | R2 | Noisy QAOA below the planning rules (materialized on 2026-11-27) | 4 | 5 | 5 | 100 | closed |
-| 2 | R6 | Publication deadline of 2026-12-06 | 4 | 4 | 4 | 64 | open |
-| 3 | R5 | AI assistant session quota runs out in the middle of a step | 3 | 4 | 3 | 36 | open |
-| 4 | R3 | AI model relearns the rule of the simulated data | 3 | 3 | 3 | 27 | open |
-| 5 | R1 | IBM Quantum test access ends before the real run | 5 | 2 | 2 | 20 | open |
-| 6 | R4 | CI minutes run out while the repository is private | 2 | 2 | 3 | 12 | open |
+| 1 | R6 | Publication deadline of 2026-12-06 | 4 | 4 | 4 | 64 | open |
+| 2 | R5 | AI assistant session quota runs out in the middle of a step | 3 | 4 | 3 | 36 | open |
+| 3 | R3 | AI model relearns the rule of the simulated data | 3 | 3 | 3 | 27 | open |
+| 4 | R1 | IBM Quantum hardware access or quota unavailable for the real run | 5 | 2 | 2 | 20 | open |
+| 5 | R4 | CI minutes run out while the repository is private | 2 | 2 | 3 | 12 | open |
+| 6 | R2 | Noisy QAOA below the planning rules (materialized on 2026-11-27) | 4 | 5 | 5 | 100 | closed |
 <!-- /generated:gut -->
 
 ## Reading the matrix
 
 - **R2 is closed because it happened.** QAOA did not beat the planning rules; the result was
   reported as measured, against the criteria registered before any run, and the thesis was
-  adjusted to "AI predicts. Quantum doesn't decide yet, and I measured why." It stays at the top
-  of the list as the record of the largest risk of the project.
+  adjusted to "AI predicts. Quantum doesn't decide yet, and I measured why." It stays in the
+  list, after the open risks, as the record of the largest risk of the project.
 - **R6, publication deadline:** the real run ends on 2026-12-03, before the video starts, and the
   plan keeps one day of buffer before the post.
 - **R5, AI assistant session quota:** every stop of a session leaves a written restart point.
 - **R3, the model relearns the rule of the simulated data:** declared as a limitation; accuracy
   on these data says nothing about a real factory.
-- **R1, IBM Quantum test access ends before the real run:** the run is scheduled well before the
-  access ends.
+- **R1, IBM Quantum hardware access or quota unavailable for the real run:** the run is scheduled
+  early, and the script estimates the quota it needs and asks for confirmation before submitting.
 - **R4, CI minutes while the repository is private:** macOS runs only on manual dispatch.
 
 ## How to update

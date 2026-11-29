@@ -29,7 +29,7 @@ gantt
     QS-07 QAOA on the ideal and noisy simulators (fake Heron) :crit, done, qs07, 2026-11-29, 1d
     QS-08 Real-hardware script (simulate mode tested) :done, qs08, 2026-11-29, 1d
     QS-09 Plan-of-the-day demo (vertical 1080x1920) :done, qs09, 2026-11-29, 2d
-    QS-17 Schedule (Gantt) and GUT matrix, checked against the task board :done, qs17, 2026-11-29, 1d
+    QS-17 Schedule (Gantt) and GUT matrix :done, qs17, 2026-11-29, 1d
     QS-18 Macro process (AS IS / TO BE) and Ishikawa 6M :done, qs18, 2026-11-29, 1d
     QS-19 RACI matrix by roles :done, qs19, 2026-11-29, 1d
     QS-10 Figures in 16x9 and 9x16 and social preview :done, qs10, 2026-11-30, 1d

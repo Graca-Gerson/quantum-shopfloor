@@ -64,3 +64,13 @@ def test_gut_bar_colour_marks_closed_risks_as_reference() -> None:
 
     assert make_management_figures.gut_colour("closed") == make_figures.COLOR["reference"]
     assert make_management_figures.gut_colour("open") != make_figures.COLOR["reference"]
+
+
+def test_a_title_or_note_longer_than_one_line_is_refused() -> None:
+    # The bands of every figure sit at fixed heights; a wrapped title or note would overlap them.
+    from scripts import make_management_figures
+
+    with pytest.raises(ValueError, match="one line"):
+        make_management_figures._figure("Short title", "Subtitle", "word " * 120)
+    with pytest.raises(ValueError, match="one line"):
+        make_management_figures._figure("word " * 40, "Subtitle", "Short note")

@@ -14,6 +14,7 @@ from __future__ import annotations
 import csv
 import dataclasses
 import datetime as dt
+import re
 import tomllib
 from pathlib import Path
 
@@ -33,6 +34,8 @@ STATUSES = {
     "risk": ("open", "mitigated", "closed"),
 }
 GUT_MIN, GUT_MAX = 1, 5
+# Code format per kind: QS-01..QS-99, E1.., R1..
+CODE_PATTERNS = {"task": r"QS-\d{2}", "deliverable": r"E\d+", "risk": r"R\d+"}
 
 ISHIKAWA_CATEGORIES = ("Method", "Machine", "Material", "Manpower", "Measurement", "Environment")
 MODELED_FLAGS = ("yes", "partly", "no")
@@ -156,9 +159,17 @@ def validate(records: list[Record]) -> None:
             raise ValueError(f"{r.code}: workstream {r.workstream!r} not in {WORKSTREAMS}")
         if r.session is not None and r.session not in SESSIONS:
             raise ValueError(f"{r.code}: session {r.session!r} not in {SESSIONS}")
+        if not re.fullmatch(CODE_PATTERNS[r.kind], r.code):
+            raise ValueError(f"{r.code}: code does not match {CODE_PATTERNS[r.kind]} for a {r.kind}")
         if ":" in r.title:
             # Mermaid reads a colon as the end of a Gantt task name; write ratios as 16x9.
             raise ValueError(f"{r.code}: a colon in the title breaks the Mermaid task name")
+        if "#" in r.title or ";" in r.title:
+            # "#" starts an entity code and ";" ends a statement in Mermaid.
+            raise ValueError(f"{r.code}: '#' or ';' in the title breaks the Mermaid chart")
+        if r.kind == "task" and r.session is None and r.workstream != "publication":
+            # Tasks outside a coding session are drawn in the Publication section of the Gantt.
+            raise ValueError(f"{r.code}: a task without a session must be in the publication workstream")
         if r.status not in STATUSES[r.kind]:
             raise ValueError(f"{r.code}: status {r.status!r} not in {STATUSES[r.kind]}")
         for start, end in ((r.baseline_start, r.baseline_end), (r.planned_start, r.planned_end)):
@@ -259,7 +270,7 @@ def gantt_mermaid(records: list[Record]) -> str:
 
 
 def gut_rows(records: list[Record]) -> list[dict]:
-    """Risks ranked by GUT score (gravity x urgency x tendency, each 1..5).
+    """Risks ranked by GUT score (gravity x urgency x tendency, each 1..5), closed risks last.
 
     Parameters
     ----------
@@ -269,11 +280,13 @@ def gut_rows(records: list[Record]) -> list[dict]:
     Returns
     -------
     list of dict
-        Keys ``rank, code, title, gravity, urgency, tendency, score, status``, sorted by
-        score (highest first) and then by code, so ties have a stable order.
+        Keys ``rank, code, title, gravity, urgency, tendency, score, status``. Open and
+        mitigated risks come first, by score (highest first) and then by code, so ties have
+        a stable order; closed risks follow in the same order.
     """
     risks = [r for r in records if r.kind == "risk"]
-    scored = sorted(risks, key=lambda r: (-(r.gravity * r.urgency * r.tendency), r.code))
+    # Open risks first: a closed risk is history (nothing left to act on) and goes last.
+    scored = sorted(risks, key=lambda r: (r.status == "closed", -(r.gravity * r.urgency * r.tendency), r.code))
     return [
         {
             "rank": rank,

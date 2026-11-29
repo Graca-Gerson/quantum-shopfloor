@@ -44,7 +44,7 @@ def test_shipped_csv_passes_validation(records):
 
 
 def test_baseline_dates_equal_planned_dates(records):
-    # Decision of 27/11: the Planner keeps the original dates as the baseline; nothing was re-planned.
+    # Baseline dates are the dates first planned; nothing has been re-planned since.
     for r in records:
         assert (r.baseline_start, r.baseline_end) == (r.planned_start, r.planned_end), r.code
 
@@ -79,7 +79,7 @@ def test_recording_kit_stays_before_the_real_hardware_run(records):
 
 
 def test_management_tasks_close_with_this_pull_request(records):
-    # The CSV records the state after the merge of PR 4 (the PR body closes QS-17..19).
+    # The CSV records the status after the management pull request is merged.
     by = _by_code(records)
     assert [by[c].status for c in ("QS-17", "QS-18", "QS-19", "E5")] == ["done"] * 4
 
@@ -105,6 +105,12 @@ def _replace(record: management.Record, **changes) -> management.Record:
         ("QS-02", {"gravity": 3}, "gravity"),
         ("E1", {"status": "open"}, "status"),
         ("QS-10", {"title": "Figures in 16:9"}, "colon"),
+        ("QS-10", {"title": "Figures #1"}, "Mermaid"),
+        ("QS-10", {"title": "Figures; preview"}, "Mermaid"),
+        ("QS-11", {"session": None}, "publication"),
+        ("QS-01", {"code": "QS-1"}, "code"),
+        ("E1", {"code": "D1"}, "code"),
+        ("R1", {"code": "QS-99"}, "code"),
     ],
 )
 def test_validation_rejects_a_bad_value(records, code, changes, message):
@@ -191,7 +197,8 @@ def test_gantt_rejects_a_title_with_a_colon(records):
 
 def test_gut_score_is_the_product_and_rows_are_ranked(records):
     rows = management.gut_rows(records)
-    assert [row["code"] for row in rows] == ["R2", "R6", "R5", "R3", "R1", "R4"]
+    # Open risks first, by score; a closed risk (history, nothing left to act on) comes last.
+    assert [row["code"] for row in rows] == ["R6", "R5", "R3", "R1", "R4", "R2"]
     for row in rows:
         assert row["score"] == row["gravity"] * row["urgency"] * row["tendency"]
     assert [row["rank"] for row in rows] == list(range(1, 7))
@@ -202,7 +209,7 @@ def test_gut_ties_are_broken_by_code():
 
     base = management.load_records()
     tied = [dataclasses.replace(r, gravity=2, urgency=2, tendency=2) if r.kind == "risk" else r for r in base]
-    assert [row["code"] for row in management.gut_rows(tied)] == ["R1", "R2", "R3", "R4", "R5", "R6"]
+    assert [row["code"] for row in management.gut_rows(tied)] == ["R1", "R3", "R4", "R5", "R6", "R2"]
 
 
 def test_gut_table_lists_every_risk_with_its_status(records):

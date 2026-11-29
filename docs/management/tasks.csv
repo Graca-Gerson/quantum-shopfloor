@@ -15,7 +15,7 @@ task,QS-13,Recording kit,publication,S1,2026-12-01,2026-12-01,2026-12-01,2026-12
 task,QS-14,Real run on IBM Quantum hardware (S2),quantum,S2,2026-12-02,2026-12-03,2026-12-02,2026-12-03,pending,critical,,,,,
 task,QS-15,Video recording and editing,publication,,2026-12-04,2026-12-05,2026-12-04,2026-12-05,pending,high,,,,,
 task,QS-16,Post text and publication by 2026-12-06,publication,,2026-12-05,2026-12-06,2026-12-05,2026-12-06,pending,critical,,,,,
-task,QS-17,"Schedule (Gantt) and GUT matrix, checked against the task board",demo-docs,S1,2026-11-29,2026-11-29,2026-11-29,2026-11-29,done,high,,,,,
+task,QS-17,Schedule (Gantt) and GUT matrix,demo-docs,S1,2026-11-29,2026-11-29,2026-11-29,2026-11-29,done,high,,,,,
 task,QS-18,Macro process (AS IS / TO BE) and Ishikawa 6M,demo-docs,S1,2026-11-29,2026-11-29,2026-11-29,2026-11-29,done,high,,,,,
 task,QS-19,RACI matrix by roles,demo-docs,S1,2026-11-29,2026-11-29,2026-11-29,2026-11-29,done,medium,,,,,
 deliverable,E1,Repository with the AI and QUBO/QAOA tested,quantum,,2026-12-01,2026-12-01,2026-12-01,2026-12-01,done,,,,,,
@@ -23,7 +23,7 @@ deliverable,E2,Demo and figures,demo-docs,,2026-12-01,2026-12-01,2026-12-01,2026
 deliverable,E3,Result of the real-hardware run,quantum,,2026-12-03,2026-12-03,2026-12-03,2026-12-03,pending,,,,,,
 deliverable,E4,Video and post published,publication,,2026-12-06,2026-12-06,2026-12-06,2026-12-06,pending,,,,,,
 deliverable,E5,"Management documents (schedule, macro process, Ishikawa, GUT, RACI)",demo-docs,,2026-11-29,2026-11-29,2026-11-29,2026-11-29,done,,,,,,
-risk,R1,IBM Quantum test access ends before the real run,quantum,,2026-12-03,2026-12-03,2026-12-03,2026-12-03,open,,low,high,5,2,2
+risk,R1,IBM Quantum hardware access or quota unavailable for the real run,quantum,,2026-12-03,2026-12-03,2026-12-03,2026-12-03,open,,low,high,5,2,2
 risk,R2,Noisy QAOA below the planning rules (materialized on 2026-11-27),quantum,,2026-11-30,2026-11-30,2026-11-30,2026-11-30,closed,,high,medium,4,5,5
 risk,R3,AI model relearns the rule of the simulated data,ai,,2026-11-30,2026-11-30,2026-11-30,2026-11-30,open,,high,medium,3,3,3
 risk,R4,CI minutes run out while the repository is private,foundation,,2026-12-06,2026-12-06,2026-12-06,2026-12-06,open,,medium,low,2,2,3
