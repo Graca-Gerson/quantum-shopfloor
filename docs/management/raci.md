@@ -1,4 +1,33 @@
-# placeholder
+# RACI matrix
+
+Who does what, by role. This is a one-person project: the author holds the product-owner and
+developer roles, and the critical steps pass an independent review. The content lives in
+[`diagrams.toml`](diagrams.toml); the table and the figure are generated from it.
+
+![RACI matrix by role](figures/raci.png)
+
+## Legend
+
+| Letter | Meaning |
+|:---:|---|
+| R | Responsible: does the work |
+| A | Accountable: approves and answers for the result (one per activity) |
+| A/R | Accountable and doing the work |
+| C | Consulted before or during the work |
+| I | Informed of the result |
+| - | No part in the activity |
+
+## Roles
+
+| Role | Who |
+|---|---|
+| Product owner | The author: problem framing, decisions and merges |
+| Developer | The author, with the help of AI assistants |
+| Reviewer | Independent review with a clean context before each pull request |
+| IBM Quantum hardware provider | Runs the submitted jobs on real hardware (S2 only) |
+| CI | Tests, lint and secret scan on every pull request |
+
+## Matrix
 
 <!-- generated:raci -->
 | Activity | Product owner | Developer | Reviewer | IBM Quantum hardware provider | CI |
@@ -16,3 +45,8 @@
 | Merge of each pull request | A/R | I | I | - | C |
 | Video, post and publication | A/R | C | C | - | - |
 <!-- /generated:raci -->
+
+## How to update
+
+Edit `diagrams.toml`, then run `python -m src.management` (table) and
+`python scripts/make_management_figures.py` (figure).

@@ -1,4 +1,21 @@
-# placeholder
+# GUT matrix
+
+The project risks, ranked by GUT (gravity × urgency × tendency). Scores and statuses come from
+[`tasks.csv`](tasks.csv); the table and the figure are generated from it.
+
+![GUT matrix of the project risks](figures/gut_matrix.png)
+
+## How the scores were given
+
+| Note | Gravity (how bad if it happens) | Urgency (how soon to act) | Tendency (how it evolves if ignored) |
+|:---:|---|---|---|
+| 5 | Blocks the publication or the thesis | Act now | Gets worse fast |
+| 4 | Changes a headline result | Act this session | Gets worse |
+| 3 | Costs a day of work | Act before the next pull request | Stays the same, slowly worse |
+| 2 | Costs a few hours | Act before publication | Stays the same |
+| 1 | Cosmetic | No deadline | Fades by itself |
+
+## Matrix
 
 <!-- generated:gut -->
 | Rank | Code | Risk | G | U | T | Score (G×U×T) | Status |
@@ -10,3 +27,23 @@
 | 5 | R1 | IBM Quantum test access ends before the real run | 5 | 2 | 2 | 20 | open |
 | 6 | R4 | CI minutes run out while the repository is private | 2 | 2 | 3 | 12 | open |
 <!-- /generated:gut -->
+
+## Reading the matrix
+
+- **R2 is closed because it happened.** QAOA did not beat the planning rules; the result was
+  reported as measured, against the criteria registered before any run, and the thesis was
+  adjusted to "AI predicts. Quantum doesn't decide yet, and I measured why." It stays at the top
+  of the list as the record of the largest risk of the project.
+- **R6, publication deadline:** the real run ends on 2026-12-03, before the video starts, and the
+  plan keeps one day of buffer before the post.
+- **R5, AI assistant session quota:** every stop of a session leaves a written restart point.
+- **R3, the model relearns the rule of the simulated data:** declared as a limitation; accuracy
+  on these data says nothing about a real factory.
+- **R1, IBM Quantum test access ends before the real run:** the run is scheduled well before the
+  access ends.
+- **R4, CI minutes while the repository is private:** macOS runs only on manual dispatch.
+
+## How to update
+
+Edit the scores or the status in `tasks.csv`, then run `python -m src.management` (table) and
+`python scripts/make_management_figures.py` (figure).

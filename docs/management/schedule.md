@@ -1,4 +1,17 @@
-# placeholder
+# Schedule
+
+Gantt chart of the project, generated from [`tasks.csv`](tasks.csv), the single source of every
+task, deliverable and risk. A test fails when this chart and the CSV disagree.
+
+## How to read it
+
+- **Sections.** `S1 build` holds the coding sessions up to the quality gates and the recording kit;
+  `S2 real hardware` is the run on IBM Quantum hardware; `Publication` is the video and the post;
+  `Deliverables` are the milestones.
+- **Bars.** Dates are the baseline planned on 2026-11-26/27 (both ends inclusive). Work that
+  finished earlier than planned keeps its baseline bar; the status says where it stands.
+- **Tags.** `done` finished, `active` in progress, `crit` critical priority.
+- **Status.** As recorded after the management pull request is merged.
 
 <!-- generated:gantt -->
 ```mermaid
@@ -36,3 +49,13 @@ gantt
     E4 Video and post published :milestone, e4, 2026-12-06, 0d
 ```
 <!-- /generated:gantt -->
+
+## Order of the last steps
+
+Pull request 5 (READMEs and quality gates) → recording kit → run on real hardware (S2) →
+repository made public → video and post, by 2026-12-06. The one-day buffer before the post is
+the mitigation of risk R6 (see the [GUT matrix](gut_matrix.md)).
+
+## How to update
+
+Edit `tasks.csv`, then run `python -m src.management` to rewrite the chart above.

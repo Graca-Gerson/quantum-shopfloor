@@ -1,4 +1,15 @@
-# placeholder
+# Ishikawa diagram (6M)
+
+Why orders end up late in the daily plan of the fictional Example Factory, by category, and which
+causes this project models. The content lives in [`diagrams.toml`](diagrams.toml); the table and
+the figure are generated from it.
+
+![Ishikawa diagram of late orders](figures/ishikawa.png)
+
+## Causes by category
+
+`yes`: simulated by the data generator or used by the plan. `partly`: only in part. `no`: left out
+on purpose.
 
 <!-- generated:ishikawa -->
 | Category (6M) | Cause | Modeled in this project |
@@ -17,3 +28,15 @@
 | Environment | Yearly cycle and slow growth of the shop load | yes |
 | Environment | Urgent orders arriving during the day | no |
 <!-- /generated:ishikawa -->
+
+## What this means for the results
+
+The forecast and the overtime plan can only react to causes marked `yes`. Breakdowns, shortages,
+absences, re-planning during the day and urgent orders are not in the data, so the measured gains
+hold for the simulated factory only. The data are synthetic: a model trained on them may simply
+learn the generating rule back (risk R3 in the [GUT matrix](gut_matrix.md)).
+
+## How to update
+
+Edit `diagrams.toml`, then run `python -m src.management` (table) and
+`python scripts/make_management_figures.py` (figure).

@@ -301,3 +301,28 @@ def test_validate_diagrams_rejects_an_unknown_modeled_flag(diagrams):
 def test_every_block_is_used_by_exactly_one_document():
     used = [b for blocks in management.DOC_BLOCKS.values() for b in blocks]
     assert sorted(used) == sorted(management.render_blocks())
+
+
+# ---------------------------------------------------------------- the hand-written parts of the documents
+
+FIGURE_OF_DOC = {
+    "macro_process.md": "macro_process.png",
+    "ishikawa.md": "ishikawa.png",
+    "gut_matrix.md": "gut_matrix.png",
+    "raci.md": "raci.png",
+}
+
+
+@pytest.mark.parametrize(("doc", "png"), sorted(FIGURE_OF_DOC.items()))
+def test_document_shows_its_figure(doc, png):
+    text = (management.MANAGEMENT_DIR / doc).read_text(encoding="utf-8")
+    assert f"](figures/{png})" in text
+    assert (management.MANAGEMENT_DIR / "figures" / png).exists()
+
+
+@pytest.mark.parametrize("doc", sorted(management.DOC_BLOCKS))
+def test_document_has_a_title_and_says_how_to_update(doc):
+    text = (management.MANAGEMENT_DIR / doc).read_text(encoding="utf-8")
+    assert text.startswith("# ")
+    assert "python -m src.management" in text
+    assert "placeholder" not in text.lower()
