@@ -104,6 +104,7 @@ def _replace(record: management.Record, **changes) -> management.Record:
         ("R1", {"probability": None}, "probability"),
         ("QS-02", {"gravity": 3}, "gravity"),
         ("E1", {"status": "open"}, "status"),
+        ("QS-10", {"title": "Figures in 16:9"}, "colon"),
     ],
 )
 def test_validation_rejects_a_bad_value(records, code, changes, message):
@@ -115,3 +116,119 @@ def test_validation_rejects_a_bad_value(records, code, changes, message):
 def test_validation_rejects_duplicate_codes(records):
     with pytest.raises(ValueError, match="duplicate"):
         management.validate([*records, records[0]])
+
+
+# ---------------------------------------------------------------- Gantt generated from the CSV
+
+GANTT_LINE = (
+    r"^    (?P<code>[A-Z]+-?\d+) (?P<title>[^:]+) :(?P<tags>(?:[a-z]+, )*)"
+    r"(?P<id>[a-z0-9]+), (?P<start>\d{4}-\d\d-\d\d), (?P<days>\d+)d$"
+)
+
+
+def _gantt_lines(records):
+    import re
+
+    text = management.gantt_mermaid(records)
+    return text, {m["code"]: m for m in (re.match(GANTT_LINE, line) for line in text.splitlines()) if m}
+
+
+def test_gantt_is_a_mermaid_block(records):
+    text = management.gantt_mermaid(records)
+    assert text.startswith("```mermaid\ngantt\n")
+    assert text.endswith("```")
+    assert "dateFormat YYYY-MM-DD" in text
+
+
+def test_every_task_and_deliverable_appears_once_with_its_csv_dates(records):
+    text, lines = _gantt_lines(records)
+    shown = [r for r in records if r.kind in ("task", "deliverable")]
+    assert sorted(lines) == sorted(r.code for r in shown)
+    for r in shown:
+        line = lines[r.code]
+        assert text.count(f"    {r.code} ") == 1
+        assert line["start"] == r.planned_start.isoformat()
+        expected_days = 0 if r.kind == "deliverable" else (r.planned_end - r.planned_start).days + 1
+        assert int(line["days"]) == expected_days, r.code
+
+
+def test_gantt_tags_follow_status_and_priority(records):
+    _, lines = _gantt_lines(records)
+    for r in records:
+        if r.kind == "risk":
+            continue
+        tags = set(lines[r.code]["tags"].replace(",", " ").split())
+        assert ("done" in tags) == (r.status == "done"), r.code
+        assert ("active" in tags) == (r.status == "in_progress"), r.code
+        assert ("crit" in tags) == (r.priority == "critical"), r.code
+        assert ("milestone" in tags) == (r.kind == "deliverable"), r.code
+
+
+def test_gantt_sections_follow_the_session_order(records):
+    text = management.gantt_mermaid(records)
+    sections = [line.strip() for line in text.splitlines() if line.strip().startswith("section ")]
+    assert sections == [f"section {name}" for name in management.GANTT_SECTIONS.values()]
+    # QS-13 (recording kit) is the last S1 task, before the S2 real run (order of 29/11).
+    s1, s2 = text.index("section S1"), text.index("section S2")
+    assert s1 < text.index("    QS-13 ") < s2 < text.index("    QS-14 ")
+
+
+def test_gantt_does_not_detail_the_screen_recording(records):
+    # Decision of 29/11: the public schedule shows S2 and QS-15/16 only.
+    assert "screen" not in management.gantt_mermaid(records).lower()
+
+
+def test_gantt_rejects_a_title_with_a_colon(records):
+    import dataclasses
+
+    bad = [dataclasses.replace(r, title="a: b") if r.code == "QS-01" else r for r in records]
+    with pytest.raises(ValueError, match="colon"):
+        management.gantt_mermaid(bad)
+
+
+# ---------------------------------------------------------------- GUT matrix generated from the CSV
+
+
+def test_gut_score_is_the_product_and_rows_are_ranked(records):
+    rows = management.gut_rows(records)
+    assert [row["code"] for row in rows] == ["R2", "R6", "R5", "R3", "R1", "R4"]
+    for row in rows:
+        assert row["score"] == row["gravity"] * row["urgency"] * row["tendency"]
+    assert [row["rank"] for row in rows] == list(range(1, 7))
+
+
+def test_gut_ties_are_broken_by_code():
+    import dataclasses
+
+    base = management.load_records()
+    tied = [dataclasses.replace(r, gravity=2, urgency=2, tendency=2) if r.kind == "risk" else r for r in base]
+    assert [row["code"] for row in management.gut_rows(tied)] == ["R1", "R2", "R3", "R4", "R5", "R6"]
+
+
+def test_gut_table_lists_every_risk_with_its_status(records):
+    table = management.gut_table(records)
+    for r in (r for r in records if r.kind == "risk"):
+        row = next(line for line in table.splitlines() if f"| {r.code} |" in line)
+        assert r.title in row and r.status in row
+
+
+# ---------------------------------------------------------------- documents carry the generated blocks
+
+
+@pytest.mark.parametrize(("doc", "block"), [(d, b) for d, bs in management.DOC_BLOCKS.items() for b in bs])
+def test_document_block_matches_the_sources(doc, block):
+    text = (management.MANAGEMENT_DIR / doc).read_text(encoding="utf-8")
+    assert management.extract_block(text, block) == management.render_blocks()[block], (
+        f"{doc} drifted from its source; run: python -m src.management"
+    )
+
+
+def test_replace_block_only_touches_the_marked_region():
+    text = "intro\n<!-- generated:x -->\nold\n<!-- /generated:x -->\noutro\n"
+    expected = "intro\n<!-- generated:x -->\nnew\n<!-- /generated:x -->\noutro\n"
+    assert management.replace_block(text, "x", "new") == expected
+
+
+def test_replace_block_requires_the_markers():
+    with pytest.raises(ValueError, match="marker"):
+        management.replace_block("no markers here\n", "x", "new")

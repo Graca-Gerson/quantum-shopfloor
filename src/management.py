@@ -149,6 +149,9 @@ def validate(records: list[Record]) -> None:
             raise ValueError(f"{r.code}: workstream {r.workstream!r} not in {WORKSTREAMS}")
         if r.session is not None and r.session not in SESSIONS:
             raise ValueError(f"{r.code}: session {r.session!r} not in {SESSIONS}")
+        if ":" in r.title:
+            # Mermaid reads a colon as the end of a Gantt task name; write ratios as 16x9.
+            raise ValueError(f"{r.code}: a colon in the title breaks the Mermaid task name")
         if r.status not in STATUSES[r.kind]:
             raise ValueError(f"{r.code}: status {r.status!r} not in {STATUSES[r.kind]}")
         for start, end in ((r.baseline_start, r.baseline_end), (r.planned_start, r.planned_end)):
@@ -173,3 +176,245 @@ def _check_level(record: Record, name: str, *, required: bool) -> None:
         raise ValueError(f"{record.code}: {name} {value!r} not in {LEVELS}")
     if not required and value is not None:
         raise ValueError(f"{record.code}: {name} is not used for a {record.kind}")
+
+
+# ---------------------------------------------------------------- generated blocks
+
+# Gantt sections, in display order: S1 (build), S2 (real hardware), then the tasks outside a
+# coding session (publication), and the deliverables as milestones at the end.
+GANTT_SECTIONS = {"S1": "S1 build", "S2": "S2 real hardware", None: "Publication", "deliverable": "Deliverables"}
+GANTT_TITLE = "Quantum Shopfloor schedule (status after the management pull request)"
+
+# Each document and the generated blocks it carries, between ``<!-- generated:NAME -->`` markers.
+DOC_BLOCKS: dict[str, tuple[str, ...]] = {
+    "schedule.md": ("gantt",),
+    "gut_matrix.md": ("gut",),
+}
+
+
+def _gantt_section(record: Record) -> str:
+    return GANTT_SECTIONS["deliverable" if record.kind == "deliverable" else record.session]
+
+
+def gantt_mermaid(records: list[Record]) -> str:
+    """Mermaid Gantt chart of the tasks and deliverables, with their status.
+
+    Tasks are grouped by session (:data:`GANTT_SECTIONS`) and sorted by planned start, then
+    code. A task lasts ``planned_end - planned_start + 1`` days (both ends inclusive); a
+    deliverable is a zero-day milestone on its deadline. Tags: ``done`` (status done),
+    ``active`` (in progress), ``crit`` (critical priority), ``milestone`` (deliverable).
+    Risks are not drawn (they live in the GUT matrix).
+
+    Parameters
+    ----------
+    records : list of Record
+        Records from :func:`load_records`.
+
+    Returns
+    -------
+    str
+        A fenced ```` ```mermaid ```` block, without a trailing newline.
+
+    Raises
+    ------
+    ValueError
+        If a title contains a colon, which Mermaid reads as the end of the task name.
+    """
+    lines = ["```mermaid", "gantt", f"    title {GANTT_TITLE}", "    dateFormat YYYY-MM-DD", "    axisFormat %d/%m"]
+    shown = [r for r in records if r.kind in ("task", "deliverable")]
+    for section in GANTT_SECTIONS.values():
+        members = sorted((r for r in shown if _gantt_section(r) == section), key=lambda r: (r.planned_start, r.code))
+        if not members:
+            continue
+        lines.append(f"    section {section}")
+        for r in members:
+            if ":" in r.title:
+                raise ValueError(f"{r.code}: a colon in the title breaks the Mermaid task name")
+            tags = [
+                tag
+                for tag, on in (
+                    ("crit", r.priority == "critical"),
+                    ("done", r.status == "done"),
+                    ("active", r.status == "in_progress"),
+                    ("milestone", r.kind == "deliverable"),
+                )
+                if on
+            ]
+            days = 0 if r.kind == "deliverable" else (r.planned_end - r.planned_start).days + 1
+            prefix = "".join(f"{t}, " for t in tags)
+            task_id = r.code.lower().replace("-", "")
+            lines.append(f"    {r.code} {r.title} :{prefix}{task_id}, {r.planned_start}, {days}d")
+    lines.append("```")
+    return "\n".join(lines)
+
+
+def gut_rows(records: list[Record]) -> list[dict]:
+    """Risks ranked by GUT score (gravity x urgency x tendency, each 1..5).
+
+    Parameters
+    ----------
+    records : list of Record
+        Records from :func:`load_records`; only risks are used.
+
+    Returns
+    -------
+    list of dict
+        Keys ``rank, code, title, gravity, urgency, tendency, score, status``, sorted by
+        score (highest first) and then by code, so ties have a stable order.
+    """
+    risks = [r for r in records if r.kind == "risk"]
+    scored = sorted(risks, key=lambda r: (-(r.gravity * r.urgency * r.tendency), r.code))
+    return [
+        {
+            "rank": rank,
+            "code": r.code,
+            "title": r.title,
+            "gravity": r.gravity,
+            "urgency": r.urgency,
+            "tendency": r.tendency,
+            "score": r.gravity * r.urgency * r.tendency,
+            "status": r.status,
+        }
+        for rank, r in enumerate(scored, start=1)
+    ]
+
+
+def gut_table(records: list[Record]) -> str:
+    """Markdown table of :func:`gut_rows`.
+
+    Parameters
+    ----------
+    records : list of Record
+        Records from :func:`load_records`.
+
+    Returns
+    -------
+    str
+        Header, separator and one row per risk, without a trailing newline.
+    """
+    lines = [
+        "| Rank | Code | Risk | G | U | T | Score (G×U×T) | Status |",
+        "|:---:|:---:|---|:---:|:---:|:---:|:---:|:---:|",
+    ]
+    lines += [
+        f"| {row['rank']} | {row['code']} | {row['title']} | {row['gravity']} | {row['urgency']} | "
+        f"{row['tendency']} | {row['score']} | {row['status']} |"
+        for row in gut_rows(records)
+    ]
+    return "\n".join(lines)
+
+
+def render_blocks(records: list[Record] | None = None) -> dict[str, str]:
+    """Every generated block, by name, from the CSV.
+
+    Parameters
+    ----------
+    records : list of Record, optional
+        Defaults to :func:`load_records` (validated).
+
+    Returns
+    -------
+    dict of str to str
+        Block name to Markdown content (no surrounding newlines).
+    """
+    if records is None:
+        records = load_records()
+        validate(records)
+    return {"gantt": gantt_mermaid(records), "gut": gut_table(records)}
+
+
+def _markers(name: str) -> tuple[str, str]:
+    return f"<!-- generated:{name} -->", f"<!-- /generated:{name} -->"
+
+
+def extract_block(text: str, name: str) -> str:
+    """Content between the markers of block ``name``.
+
+    Parameters
+    ----------
+    text : str
+        Document text.
+    name : str
+        Block name.
+
+    Returns
+    -------
+    str
+        The content, without the newline after the opening marker and before the closing one.
+
+    Raises
+    ------
+    ValueError
+        If either marker is missing or they are out of order.
+    """
+    start, end = _markers(name)
+    i, j = text.find(start), text.find(end)
+    if i < 0 or j < 0 or j < i:
+        raise ValueError(f"marker of block {name!r} missing or out of order")
+    return text[i + len(start) : j].strip("\n")
+
+
+def replace_block(text: str, name: str, content: str) -> str:
+    """Replace the content of block ``name`` and keep the rest of the text.
+
+    Parameters
+    ----------
+    text : str
+        Document text with both markers.
+    name : str
+        Block name.
+    content : str
+        New content (no surrounding newlines).
+
+    Returns
+    -------
+    str
+        The document with the block replaced.
+
+    Raises
+    ------
+    ValueError
+        If a marker is missing (see :func:`extract_block`).
+    """
+    extract_block(text, name)  # raises when a marker is missing
+    start, end = _markers(name)
+    head, rest = text.split(start, 1)
+    _, tail = rest.split(end, 1)
+    return f"{head}{start}\n{content}\n{end}{tail}"
+
+
+def update_docs(directory: Path = MANAGEMENT_DIR) -> list[Path]:
+    """Rewrite the generated blocks of every document in :data:`DOC_BLOCKS`.
+
+    Parameters
+    ----------
+    directory : pathlib.Path, optional
+        Folder of the documents; defaults to :data:`MANAGEMENT_DIR`.
+
+    Returns
+    -------
+    list of pathlib.Path
+        Documents whose text changed.
+    """
+    blocks = render_blocks()
+    changed = []
+    for doc, names in DOC_BLOCKS.items():
+        path = directory / doc
+        old = path.read_text(encoding="utf-8")
+        new = old
+        for name in names:
+            new = replace_block(new, name, blocks[name])
+        if new != old:
+            path.write_text(new, encoding="utf-8", newline="\n")
+            changed.append(path)
+    return changed
+
+
+def main() -> None:
+    """Rewrite the generated blocks and print the documents that changed."""
+    for path in update_docs():
+        print(f"updated {path.relative_to(ROOT).as_posix()}")
+
+
+if __name__ == "__main__":
+    main()
