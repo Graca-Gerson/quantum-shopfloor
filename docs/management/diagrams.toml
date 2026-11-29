@@ -18,7 +18,7 @@ causes = [
 [[ishikawa.category]]
 name = "Machine"
 causes = [
-  { text = "Queues grow fast when the shop load passes about 70 %", modeled = "yes" },
+  { text = "Queues grow fast when the shop load passes about 70%", modeled = "yes" },
   { text = "Breakdowns and maintenance stops", modeled = "no" },
 ]
 

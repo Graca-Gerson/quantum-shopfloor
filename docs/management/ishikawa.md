@@ -6,7 +6,7 @@
 | Method | Overtime placed by a fixed rule (earliest due date first) | yes |
 | Method | Due date promised from the registered lead time plus a buffer | yes |
 | Method | No re-planning during the day | no |
-| Machine | Queues grow fast when the shop load passes about 70 % | yes |
+| Machine | Queues grow fast when the shop load passes about 70% | yes |
 | Machine | Breakdowns and maintenance stops | no |
 | Material | Late raw material from suppliers | yes |
 | Material | Material shortages and quality rejects | no |
