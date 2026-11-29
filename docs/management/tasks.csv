@@ -1,0 +1,31 @@
+kind,code,title,workstream,session,baseline_start,baseline_end,planned_start,planned_end,status,priority,probability,impact,gravity,urgency,tendency
+task,QS-01,"Skeleton, hooks and CI",foundation,S1,2026-11-26,2026-11-26,2026-11-26,2026-11-26,done,high,,,,,
+task,QS-02,Pre-registered experiment plan (criteria before results),foundation,S1,2026-11-26,2026-11-27,2026-11-26,2026-11-27,done,critical,,,,,
+task,QS-03,"Synthetic order history (TDD, same hash on every system)",ai,S1,2026-11-27,2026-11-27,2026-11-27,2026-11-27,done,high,,,,,
+task,QS-04,Lead-time forecast without leakage and delay risk,ai,S1,2026-11-27,2026-11-28,2026-11-27,2026-11-28,done,high,,,,,
+task,QS-05,Daily order book and batch evaluation of the rules,ai,S1,2026-11-28,2026-11-28,2026-11-28,2026-11-28,done,high,,,,,
+task,QS-06,"Own QUBO and Ising (TDD, mutation check)",quantum,S1,2026-11-28,2026-11-29,2026-11-28,2026-11-29,done,critical,,,,,
+task,QS-07,QAOA on the ideal and noisy simulators (fake Heron),quantum,S1,2026-11-29,2026-11-29,2026-11-29,2026-11-29,done,critical,,,,,
+task,QS-08,Real-hardware script (simulate mode tested),quantum,S1,2026-11-29,2026-11-29,2026-11-29,2026-11-29,done,high,,,,,
+task,QS-09,Plan-of-the-day demo (vertical 1080x1920),demo-docs,S1,2026-11-29,2026-11-30,2026-11-29,2026-11-30,done,high,,,,,
+task,QS-10,Figures in 16x9 and 9x16 and social preview,demo-docs,S1,2026-11-30,2026-11-30,2026-11-30,2026-11-30,done,medium,,,,,
+task,QS-11,READMEs in Portuguese and English,demo-docs,S1,2026-11-30,2026-11-30,2026-11-30,2026-11-30,pending,high,,,,,
+task,QS-12,Quality gates G1-G7,demo-docs,S1,2026-11-30,2026-12-01,2026-11-30,2026-12-01,pending,critical,,,,,
+task,QS-13,Recording kit,publication,S1,2026-12-01,2026-12-01,2026-12-01,2026-12-01,pending,medium,,,,,
+task,QS-14,Real run on IBM Quantum hardware (S2),quantum,S2,2026-12-02,2026-12-03,2026-12-02,2026-12-03,pending,critical,,,,,
+task,QS-15,Video recording and editing,publication,,2026-12-04,2026-12-05,2026-12-04,2026-12-05,pending,high,,,,,
+task,QS-16,Post text and publication by 2026-12-06,publication,,2026-12-05,2026-12-06,2026-12-05,2026-12-06,pending,critical,,,,,
+task,QS-17,Schedule (Gantt) and GUT matrix,demo-docs,S1,2026-11-29,2026-11-29,2026-11-29,2026-11-29,done,high,,,,,
+task,QS-18,Macro process (AS IS / TO BE) and Ishikawa 6M,demo-docs,S1,2026-11-29,2026-11-29,2026-11-29,2026-11-29,done,high,,,,,
+task,QS-19,RACI matrix by roles,demo-docs,S1,2026-11-29,2026-11-29,2026-11-29,2026-11-29,done,medium,,,,,
+deliverable,E1,Repository with the AI and QUBO/QAOA tested,quantum,,2026-12-01,2026-12-01,2026-12-01,2026-12-01,done,,,,,,
+deliverable,E2,Demo and figures,demo-docs,,2026-12-01,2026-12-01,2026-12-01,2026-12-01,done,,,,,,
+deliverable,E3,Result of the real-hardware run,quantum,,2026-12-03,2026-12-03,2026-12-03,2026-12-03,pending,,,,,,
+deliverable,E4,Video and post published,publication,,2026-12-06,2026-12-06,2026-12-06,2026-12-06,pending,,,,,,
+deliverable,E5,"Management documents (schedule, macro process, Ishikawa, GUT, RACI)",demo-docs,,2026-11-29,2026-11-29,2026-11-29,2026-11-29,done,,,,,,
+risk,R1,IBM Quantum hardware access or quota unavailable for the real run,quantum,,2026-12-03,2026-12-03,2026-12-03,2026-12-03,open,,low,high,5,2,2
+risk,R2,Noisy QAOA below the planning rules (materialized on 2026-11-27),quantum,,2026-11-30,2026-11-30,2026-11-30,2026-11-30,closed,,high,medium,4,5,5
+risk,R3,AI model relearns the rule of the simulated data,ai,,2026-11-30,2026-11-30,2026-11-30,2026-11-30,open,,high,medium,3,3,3
+risk,R4,CI minutes run out while the repository is private,foundation,,2026-12-06,2026-12-06,2026-12-06,2026-12-06,open,,medium,low,2,2,3
+risk,R5,AI assistant session quota runs out in the middle of a step,foundation,,2026-12-01,2026-12-01,2026-12-01,2026-12-01,open,,medium,medium,3,4,3
+risk,R6,Publication deadline of 2026-12-06,publication,,2026-12-06,2026-12-06,2026-12-06,2026-12-06,open,,medium,high,4,4,4

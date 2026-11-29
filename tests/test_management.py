@@ -1,0 +1,335 @@
+"""Tests of the management documents: tasks.csv as the single source, and the generated blocks."""
+
+from __future__ import annotations
+
+import datetime as dt
+
+import pytest
+
+from src import management
+
+# Expected counts of each kind of record (19 tasks, 5 deliverables, 6 risks).
+EXPECTED_KINDS = {"task": 19, "deliverable": 5, "risk": 6}
+
+
+@pytest.fixture(scope="module")
+def records() -> list[management.Record]:
+    return management.load_records()
+
+
+def _by_code(records: list[management.Record]) -> dict[str, management.Record]:
+    return {r.code: r for r in records}
+
+
+# ---------------------------------------------------------------- tasks.csv as data
+
+
+def test_csv_has_the_expected_number_of_each_kind(records):
+    counts = {kind: sum(r.kind == kind for r in records) for kind in EXPECTED_KINDS}
+    assert counts == EXPECTED_KINDS
+
+
+def test_codes_are_unique(records):
+    codes = [r.code for r in records]
+    assert len(codes) == len(set(codes))
+
+
+def test_task_codes_run_from_qs01_to_qs19(records):
+    tasks = sorted(r.code for r in records if r.kind == "task")
+    assert tasks == [f"QS-{i:02d}" for i in range(1, 20)]
+
+
+def test_shipped_csv_passes_validation(records):
+    management.validate(records)
+
+
+def test_baseline_dates_equal_planned_dates(records):
+    # Baseline dates are the dates first planned; nothing has been re-planned since.
+    for r in records:
+        assert (r.baseline_start, r.baseline_end) == (r.planned_start, r.planned_end), r.code
+
+
+def test_r2_is_recorded_as_materialized_and_closed(records):
+    r2 = _by_code(records)["R2"]
+    assert r2.status == "closed"
+    assert "materialized" in r2.title.lower()
+
+
+def test_r5_is_the_ai_assistant_session_quota(records):
+    assert "AI assistant session quota" in _by_code(records)["R5"].title
+
+
+def test_gut_scores_exist_only_on_risks(records):
+    for r in records:
+        scores = (r.gravity, r.urgency, r.tendency)
+        if r.kind == "risk":
+            assert all(isinstance(s, int) and 1 <= s <= 5 for s in scores), r.code
+        else:
+            assert scores == (None, None, None), r.code
+
+
+def test_recording_kit_stays_before_the_real_hardware_run(records):
+    # Order of 29/11: PR 5 -> QS-13 (01/12) -> S2 (QS-14, 02-03/12) -> QS-15/16 (04-06/12).
+    by = _by_code(records)
+    assert (by["QS-13"].planned_start, by["QS-13"].planned_end) == (dt.date(2026, 12, 1), dt.date(2026, 12, 1))
+    assert (by["QS-14"].planned_start, by["QS-14"].planned_end) == (dt.date(2026, 12, 2), dt.date(2026, 12, 3))
+    assert by["QS-12"].planned_end <= by["QS-13"].planned_start < by["QS-14"].planned_start
+    assert by["QS-14"].planned_end < by["QS-15"].planned_start
+    assert by["QS-16"].planned_end == dt.date(2026, 12, 6)
+
+
+def test_management_tasks_close_with_this_pull_request(records):
+    # The CSV records the status after the management pull request is merged.
+    by = _by_code(records)
+    assert [by[c].status for c in ("QS-17", "QS-18", "QS-19", "E5")] == ["done"] * 4
+
+
+# ---------------------------------------------------------------- validation rejects bad rows
+
+
+def _replace(record: management.Record, **changes) -> management.Record:
+    import dataclasses
+
+    return dataclasses.replace(record, **changes)
+
+
+@pytest.mark.parametrize(
+    ("code", "changes", "message"),
+    [
+        ("QS-01", {"status": "concluida"}, "status"),
+        ("QS-01", {"priority": "urgent"}, "priority"),
+        ("QS-01", {"workstream": "quantico"}, "workstream"),
+        ("QS-01", {"planned_end": dt.date(2026, 11, 1)}, "before"),
+        ("R1", {"gravity": 6}, "gravity"),
+        ("R1", {"probability": None}, "probability"),
+        ("QS-02", {"gravity": 3}, "gravity"),
+        ("E1", {"status": "open"}, "status"),
+        ("QS-10", {"title": "Figures in 16:9"}, "colon"),
+        ("QS-10", {"title": "Figures #1"}, "Mermaid"),
+        ("QS-10", {"title": "Figures; preview"}, "Mermaid"),
+        ("QS-11", {"session": None}, "publication"),
+        ("QS-01", {"code": "QS-1"}, "code"),
+        ("E1", {"code": "D1"}, "code"),
+        ("R1", {"code": "QS-99"}, "code"),
+    ],
+)
+def test_validation_rejects_a_bad_value(records, code, changes, message):
+    bad = [_replace(r, **changes) if r.code == code else r for r in records]
+    with pytest.raises(ValueError, match=message):
+        management.validate(bad)
+
+
+def test_validation_rejects_duplicate_codes(records):
+    with pytest.raises(ValueError, match="duplicate"):
+        management.validate([*records, records[0]])
+
+
+# ---------------------------------------------------------------- Gantt generated from the CSV
+
+GANTT_LINE = (
+    r"^    (?P<code>[A-Z]+-?\d+) (?P<title>[^:]+) :(?P<tags>(?:[a-z]+, )*)"
+    r"(?P<id>[a-z0-9]+), (?P<start>\d{4}-\d\d-\d\d), (?P<days>\d+)d$"
+)
+
+
+def _gantt_lines(records):
+    import re
+
+    text = management.gantt_mermaid(records)
+    return text, {m["code"]: m for m in (re.match(GANTT_LINE, line) for line in text.splitlines()) if m}
+
+
+def test_gantt_is_a_mermaid_block(records):
+    text = management.gantt_mermaid(records)
+    assert text.startswith("```mermaid\ngantt\n")
+    assert text.endswith("```")
+    assert "dateFormat YYYY-MM-DD" in text
+
+
+def test_every_task_and_deliverable_appears_once_with_its_csv_dates(records):
+    text, lines = _gantt_lines(records)
+    shown = [r for r in records if r.kind in ("task", "deliverable")]
+    assert sorted(lines) == sorted(r.code for r in shown)
+    for r in shown:
+        line = lines[r.code]
+        assert text.count(f"    {r.code} ") == 1
+        assert line["start"] == r.planned_start.isoformat()
+        expected_days = 0 if r.kind == "deliverable" else (r.planned_end - r.planned_start).days + 1
+        assert int(line["days"]) == expected_days, r.code
+
+
+def test_gantt_tags_follow_status_and_priority(records):
+    _, lines = _gantt_lines(records)
+    for r in records:
+        if r.kind == "risk":
+            continue
+        tags = set(lines[r.code]["tags"].replace(",", " ").split())
+        assert ("done" in tags) == (r.status == "done"), r.code
+        assert ("active" in tags) == (r.status == "in_progress"), r.code
+        assert ("crit" in tags) == (r.priority == "critical"), r.code
+        assert ("milestone" in tags) == (r.kind == "deliverable"), r.code
+
+
+def test_gantt_sections_follow_the_session_order(records):
+    text = management.gantt_mermaid(records)
+    sections = [line.strip() for line in text.splitlines() if line.strip().startswith("section ")]
+    assert sections == [f"section {name}" for name in management.GANTT_SECTIONS.values()]
+    # QS-13 (recording kit) is the last S1 task, before the S2 real run (order of 29/11).
+    s1, s2 = text.index("section S1"), text.index("section S2")
+    assert s1 < text.index("    QS-13 ") < s2 < text.index("    QS-14 ")
+
+
+def test_gantt_does_not_detail_the_screen_recording(records):
+    # Decision of 29/11: the public schedule shows S2 and QS-15/16 only.
+    assert "screen" not in management.gantt_mermaid(records).lower()
+
+
+def test_gantt_rejects_a_title_with_a_colon(records):
+    import dataclasses
+
+    bad = [dataclasses.replace(r, title="a: b") if r.code == "QS-01" else r for r in records]
+    with pytest.raises(ValueError, match="colon"):
+        management.gantt_mermaid(bad)
+
+
+# ---------------------------------------------------------------- GUT matrix generated from the CSV
+
+
+def test_gut_score_is_the_product_and_rows_are_ranked(records):
+    rows = management.gut_rows(records)
+    # Open risks first, by score; a closed risk (history, nothing left to act on) comes last.
+    assert [row["code"] for row in rows] == ["R6", "R5", "R3", "R1", "R4", "R2"]
+    for row in rows:
+        assert row["score"] == row["gravity"] * row["urgency"] * row["tendency"]
+    assert [row["rank"] for row in rows] == list(range(1, 7))
+
+
+def test_gut_ties_are_broken_by_code():
+    import dataclasses
+
+    base = management.load_records()
+    tied = [dataclasses.replace(r, gravity=2, urgency=2, tendency=2) if r.kind == "risk" else r for r in base]
+    assert [row["code"] for row in management.gut_rows(tied)] == ["R1", "R3", "R4", "R5", "R6", "R2"]
+
+
+def test_gut_table_lists_every_risk_with_its_status(records):
+    table = management.gut_table(records)
+    for r in (r for r in records if r.kind == "risk"):
+        row = next(line for line in table.splitlines() if f"| {r.code} |" in line)
+        assert r.title in row and r.status in row
+
+
+# ---------------------------------------------------------------- documents carry the generated blocks
+
+
+@pytest.mark.parametrize(("doc", "block"), [(d, b) for d, bs in management.DOC_BLOCKS.items() for b in bs])
+def test_document_block_matches_the_sources(doc, block):
+    text = (management.MANAGEMENT_DIR / doc).read_text(encoding="utf-8")
+    assert management.extract_block(text, block) == management.render_blocks()[block], (
+        f"{doc} drifted from its source; run: python -m src.management"
+    )
+
+
+def test_replace_block_only_touches_the_marked_region():
+    text = "intro\n<!-- generated:x -->\nold\n<!-- /generated:x -->\noutro\n"
+    expected = "intro\n<!-- generated:x -->\nnew\n<!-- /generated:x -->\noutro\n"
+    assert management.replace_block(text, "x", "new") == expected
+
+
+def test_replace_block_requires_the_markers():
+    with pytest.raises(ValueError, match="marker"):
+        management.replace_block("no markers here\n", "x", "new")
+
+
+# ---------------------------------------------------------------- diagrams.toml (Ishikawa, macro process, RACI)
+
+
+@pytest.fixture(scope="module")
+def diagrams() -> dict:
+    return management.load_diagrams()
+
+
+def test_ishikawa_has_the_six_m_in_order(diagrams):
+    names = [c["name"] for c in diagrams["ishikawa"]["category"]]
+    assert names == list(management.ISHIKAWA_CATEGORIES)
+
+
+def test_every_ishikawa_cause_says_whether_the_project_models_it(diagrams):
+    flags = [cause["modeled"] for c in diagrams["ishikawa"]["category"] for cause in c["causes"]]
+    assert set(flags) <= set(management.MODELED_FLAGS)
+    assert all(len(c["causes"]) >= 2 for c in diagrams["ishikawa"]["category"])
+    # Honesty: the diagram also shows what the project leaves out.
+    assert "no" in flags
+
+
+def test_raci_uses_the_approved_roles(diagrams):
+    assert tuple(diagrams["raci"]["roles"]) == management.RACI_ROLES
+
+
+def test_every_raci_activity_has_one_accountable_and_a_responsible(diagrams):
+    for activity in diagrams["raci"]["activity"]:
+        cells = activity["letters"]
+        assert len(cells) == len(management.RACI_ROLES), activity["name"]
+        assert set(cells) <= set(management.RACI_CELLS), activity["name"]
+        assert sum("A" in cell for cell in cells) == 1, activity["name"]
+        assert any("R" in cell for cell in cells), activity["name"]
+
+
+def test_the_hardware_provider_only_takes_part_in_the_real_run(diagrams):
+    column = management.RACI_ROLES.index("IBM Quantum hardware provider")
+    involved = [a["name"] for a in diagrams["raci"]["activity"] if a["letters"][column] != "-"]
+    assert involved == ["Real run on IBM Quantum hardware"]
+
+
+def test_to_be_process_names_the_rule_that_wins_today(diagrams):
+    # Lesson c): a simple greedy rule wins today; the TO BE process must not suggest that only QAOA works.
+    text = " ".join(step["change"] for step in diagrams["macro_process"]["to_be"]).lower()
+    assert "greedy" in text and "qaoa" in text
+
+
+def test_validate_diagrams_rejects_two_accountables(diagrams):
+    import copy
+
+    bad = copy.deepcopy(diagrams)
+    bad["raci"]["activity"][0]["letters"] = ["A", "A/R", "-", "-", "-"]
+    with pytest.raises(ValueError, match="accountable"):
+        management.validate_diagrams(bad)
+
+
+def test_validate_diagrams_rejects_an_unknown_modeled_flag(diagrams):
+    import copy
+
+    bad = copy.deepcopy(diagrams)
+    bad["ishikawa"]["category"][0]["causes"][0]["modeled"] = "maybe"
+    with pytest.raises(ValueError, match="modeled"):
+        management.validate_diagrams(bad)
+
+
+def test_every_block_is_used_by_exactly_one_document():
+    used = [b for blocks in management.DOC_BLOCKS.values() for b in blocks]
+    assert sorted(used) == sorted(management.render_blocks())
+
+
+# ---------------------------------------------------------------- the hand-written parts of the documents
+
+FIGURE_OF_DOC = {
+    "macro_process.md": "macro_process.png",
+    "ishikawa.md": "ishikawa.png",
+    "gut_matrix.md": "gut_matrix.png",
+    "raci.md": "raci.png",
+}
+
+
+@pytest.mark.parametrize(("doc", "png"), sorted(FIGURE_OF_DOC.items()))
+def test_document_shows_its_figure(doc, png):
+    text = (management.MANAGEMENT_DIR / doc).read_text(encoding="utf-8")
+    assert f"](figures/{png})" in text
+    assert (management.MANAGEMENT_DIR / "figures" / png).exists()
+
+
+@pytest.mark.parametrize("doc", sorted(management.DOC_BLOCKS))
+def test_document_has_a_title_and_says_how_to_update(doc):
+    text = (management.MANAGEMENT_DIR / doc).read_text(encoding="utf-8")
+    assert text.startswith("# ")
+    assert "python -m src.management" in text
+    assert "placeholder" not in text.lower()
