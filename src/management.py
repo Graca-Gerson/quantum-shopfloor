@@ -14,11 +14,13 @@ from __future__ import annotations
 import csv
 import dataclasses
 import datetime as dt
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MANAGEMENT_DIR = ROOT / "docs" / "management"
 TASKS_PATH = MANAGEMENT_DIR / "tasks.csv"
+DIAGRAMS_PATH = MANAGEMENT_DIR / "diagrams.toml"
 
 KINDS = ("task", "deliverable", "risk")
 WORKSTREAMS = ("foundation", "ai", "quantum", "demo-docs", "publication")
@@ -31,6 +33,11 @@ STATUSES = {
     "risk": ("open", "mitigated", "closed"),
 }
 GUT_MIN, GUT_MAX = 1, 5
+
+ISHIKAWA_CATEGORIES = ("Method", "Machine", "Material", "Manpower", "Measurement", "Environment")
+MODELED_FLAGS = ("yes", "partly", "no")
+RACI_ROLES = ("Product owner", "Developer", "Reviewer", "IBM Quantum hardware provider", "CI")
+RACI_CELLS = ("R", "A", "C", "I", "A/R", "-")
 
 
 @dataclasses.dataclass(frozen=True)
@@ -189,6 +196,9 @@ GANTT_TITLE = "Quantum Shopfloor schedule (status after the management pull requ
 DOC_BLOCKS: dict[str, tuple[str, ...]] = {
     "schedule.md": ("gantt",),
     "gut_matrix.md": ("gut",),
+    "ishikawa.md": ("ishikawa",),
+    "macro_process.md": ("project_process", "as_is", "to_be"),
+    "raci.md": ("raci",),
 }
 
 
@@ -304,13 +314,147 @@ def gut_table(records: list[Record]) -> str:
     return "\n".join(lines)
 
 
-def render_blocks(records: list[Record] | None = None) -> dict[str, str]:
-    """Every generated block, by name, from the CSV.
+def load_diagrams(path: Path = DIAGRAMS_PATH) -> dict:
+    """Read the content of the Ishikawa, macro-process and RACI diagrams.
+
+    Parameters
+    ----------
+    path : pathlib.Path, optional
+        TOML file; defaults to :data:`DIAGRAMS_PATH`.
+
+    Returns
+    -------
+    dict
+        Tables ``ishikawa``, ``macro_process`` and ``raci`` as parsed by :mod:`tomllib`.
+    """
+    with path.open("rb") as f:
+        return tomllib.load(f)
+
+
+def validate_diagrams(diagrams: dict) -> None:
+    """Check the diagram content against the fixed vocabularies.
+
+    Rules: the six categories of the 6M in :data:`ISHIKAWA_CATEGORIES` order, each cause
+    flagged with one of :data:`MODELED_FLAGS`; the RACI roles equal :data:`RACI_ROLES`, one
+    cell per role from :data:`RACI_CELLS`, exactly one accountable and at least one
+    responsible per activity.
+
+    Parameters
+    ----------
+    diagrams : dict
+        Content from :func:`load_diagrams`.
+
+    Raises
+    ------
+    ValueError
+        On the first broken rule.
+    """
+    names = tuple(c["name"] for c in diagrams["ishikawa"]["category"])
+    if names != ISHIKAWA_CATEGORIES:
+        raise ValueError(f"ishikawa categories {names} differ from {ISHIKAWA_CATEGORIES}")
+    for category in diagrams["ishikawa"]["category"]:
+        for cause in category["causes"]:
+            if cause["modeled"] not in MODELED_FLAGS:
+                raise ValueError(f"{category['name']}: modeled {cause['modeled']!r} not in {MODELED_FLAGS}")
+    if tuple(diagrams["raci"]["roles"]) != RACI_ROLES:
+        raise ValueError(f"raci roles differ from {RACI_ROLES}")
+    for activity in diagrams["raci"]["activity"]:
+        cells = activity["letters"]
+        if len(cells) != len(RACI_ROLES) or not set(cells) <= set(RACI_CELLS):
+            raise ValueError(f"{activity['name']}: cells must be one of {RACI_CELLS} per role")
+        if sum("A" in cell for cell in cells) != 1:
+            raise ValueError(f"{activity['name']}: needs exactly one accountable")
+        if not any("R" in cell for cell in cells):
+            raise ValueError(f"{activity['name']}: needs a responsible")
+
+
+def _table(header: list[str], align: list[str], rows: list[list[str]]) -> str:
+    lines = ["| " + " | ".join(header) + " |", "|" + "|".join(align) + "|"]
+    lines += ["| " + " | ".join(row) + " |" for row in rows]
+    return "\n".join(lines)
+
+
+def ishikawa_table(diagrams: dict) -> str:
+    """Markdown table of the Ishikawa causes, one row per cause.
+
+    Parameters
+    ----------
+    diagrams : dict
+        Content from :func:`load_diagrams`.
+
+    Returns
+    -------
+    str
+        Columns: category, cause, modeled in this project.
+    """
+    rows = [
+        [category["name"], cause["text"], cause["modeled"]]
+        for category in diagrams["ishikawa"]["category"]
+        for cause in category["causes"]
+    ]
+    return _table(["Category (6M)", "Cause", "Modeled in this project"], ["---", "---", ":---:"], rows)
+
+
+def macro_tables(diagrams: dict) -> dict[str, str]:
+    """Markdown tables of the project process and of the business process AS IS / TO BE.
+
+    Parameters
+    ----------
+    diagrams : dict
+        Content from :func:`load_diagrams`.
+
+    Returns
+    -------
+    dict of str to str
+        Blocks ``project_process``, ``as_is`` and ``to_be``; steps are numbered from 1.
+    """
+    mp = diagrams["macro_process"]
+    return {
+        "project_process": _table(
+            ["#", "Step", "Output"],
+            [":---:", "---", "---"],
+            [[str(i), s["step"], s["output"]] for i, s in enumerate(mp["project"], start=1)],
+        ),
+        "as_is": _table(
+            ["#", "Step", "Who", "Problem"],
+            [":---:", "---", "---", "---"],
+            [[str(i), s["step"], s["actor"], s["problem"]] for i, s in enumerate(mp["as_is"], start=1)],
+        ),
+        "to_be": _table(
+            ["#", "Step", "Who", "What changes"],
+            [":---:", "---", "---", "---"],
+            [[str(i), s["step"], s["actor"], s["change"]] for i, s in enumerate(mp["to_be"], start=1)],
+        ),
+    }
+
+
+def raci_table(diagrams: dict) -> str:
+    """Markdown RACI matrix, one row per activity and one column per role.
+
+    Parameters
+    ----------
+    diagrams : dict
+        Content from :func:`load_diagrams`.
+
+    Returns
+    -------
+    str
+        A ``-`` cell means the role takes no part in the activity.
+    """
+    roles = list(diagrams["raci"]["roles"])
+    rows = [[a["name"], *a["letters"]] for a in diagrams["raci"]["activity"]]
+    return _table(["Activity", *roles], ["---"] + [":---:"] * len(roles), rows)
+
+
+def render_blocks(records: list[Record] | None = None, diagrams: dict | None = None) -> dict[str, str]:
+    """Every generated block, by name, from the CSV and the diagram file.
 
     Parameters
     ----------
     records : list of Record, optional
         Defaults to :func:`load_records` (validated).
+    diagrams : dict, optional
+        Defaults to :func:`load_diagrams` (validated).
 
     Returns
     -------
@@ -320,7 +464,16 @@ def render_blocks(records: list[Record] | None = None) -> dict[str, str]:
     if records is None:
         records = load_records()
         validate(records)
-    return {"gantt": gantt_mermaid(records), "gut": gut_table(records)}
+    if diagrams is None:
+        diagrams = load_diagrams()
+        validate_diagrams(diagrams)
+    return {
+        "gantt": gantt_mermaid(records),
+        "gut": gut_table(records),
+        "ishikawa": ishikawa_table(diagrams),
+        **macro_tables(diagrams),
+        "raci": raci_table(diagrams),
+    }
 
 
 def _markers(name: str) -> tuple[str, str]:

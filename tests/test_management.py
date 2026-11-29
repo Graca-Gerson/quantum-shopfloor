@@ -232,3 +232,72 @@ def test_replace_block_only_touches_the_marked_region():
 def test_replace_block_requires_the_markers():
     with pytest.raises(ValueError, match="marker"):
         management.replace_block("no markers here\n", "x", "new")
+
+
+# ---------------------------------------------------------------- diagrams.toml (Ishikawa, macro process, RACI)
+
+
+@pytest.fixture(scope="module")
+def diagrams() -> dict:
+    return management.load_diagrams()
+
+
+def test_ishikawa_has_the_six_m_in_order(diagrams):
+    names = [c["name"] for c in diagrams["ishikawa"]["category"]]
+    assert names == list(management.ISHIKAWA_CATEGORIES)
+
+
+def test_every_ishikawa_cause_says_whether_the_project_models_it(diagrams):
+    flags = [cause["modeled"] for c in diagrams["ishikawa"]["category"] for cause in c["causes"]]
+    assert set(flags) <= set(management.MODELED_FLAGS)
+    assert all(len(c["causes"]) >= 2 for c in diagrams["ishikawa"]["category"])
+    # Honesty: the diagram also shows what the project leaves out.
+    assert "no" in flags
+
+
+def test_raci_uses_the_approved_roles(diagrams):
+    assert tuple(diagrams["raci"]["roles"]) == management.RACI_ROLES
+
+
+def test_every_raci_activity_has_one_accountable_and_a_responsible(diagrams):
+    for activity in diagrams["raci"]["activity"]:
+        cells = activity["letters"]
+        assert len(cells) == len(management.RACI_ROLES), activity["name"]
+        assert set(cells) <= set(management.RACI_CELLS), activity["name"]
+        assert sum("A" in cell for cell in cells) == 1, activity["name"]
+        assert any("R" in cell for cell in cells), activity["name"]
+
+
+def test_the_hardware_provider_only_takes_part_in_the_real_run(diagrams):
+    column = management.RACI_ROLES.index("IBM Quantum hardware provider")
+    involved = [a["name"] for a in diagrams["raci"]["activity"] if a["letters"][column] != "-"]
+    assert involved == ["Real run on IBM Quantum hardware"]
+
+
+def test_to_be_process_names_the_rule_that_wins_today(diagrams):
+    # Lesson c): a simple greedy rule wins today; the TO BE process must not suggest that only QAOA works.
+    text = " ".join(step["change"] for step in diagrams["macro_process"]["to_be"]).lower()
+    assert "greedy" in text and "qaoa" in text
+
+
+def test_validate_diagrams_rejects_two_accountables(diagrams):
+    import copy
+
+    bad = copy.deepcopy(diagrams)
+    bad["raci"]["activity"][0]["letters"] = ["A", "A/R", "-", "-", "-"]
+    with pytest.raises(ValueError, match="accountable"):
+        management.validate_diagrams(bad)
+
+
+def test_validate_diagrams_rejects_an_unknown_modeled_flag(diagrams):
+    import copy
+
+    bad = copy.deepcopy(diagrams)
+    bad["ishikawa"]["category"][0]["causes"][0]["modeled"] = "maybe"
+    with pytest.raises(ValueError, match="modeled"):
+        management.validate_diagrams(bad)
+
+
+def test_every_block_is_used_by_exactly_one_document():
+    used = [b for blocks in management.DOC_BLOCKS.values() for b in blocks]
+    assert sorted(used) == sorted(management.render_blocks())

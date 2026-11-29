@@ -1,0 +1,176 @@
+# Content of the management diagrams. Single source for the Markdown tables and the PNGs:
+# edit here, then run `python -m src.management` and `python scripts/make_management_figures.py`.
+# Everything describes the fictional "Example Factory"; no real company or data.
+
+[ishikawa]
+effect = "Late orders and delay cost in the daily plan"
+
+# modeled: "yes" = simulated by the generator or used by the plan; "partly" = only in part;
+# "no" = left out of this project on purpose.
+[[ishikawa.category]]
+name = "Method"
+causes = [
+  { text = "Overtime placed by a fixed rule (earliest due date first)", modeled = "yes" },
+  { text = "Due date promised from the registered lead time plus a buffer", modeled = "yes" },
+  { text = "No re-planning during the day", modeled = "no" },
+]
+
+[[ishikawa.category]]
+name = "Machine"
+causes = [
+  { text = "Queues grow fast when the shop load passes about 70 %", modeled = "yes" },
+  { text = "Breakdowns and maintenance stops", modeled = "no" },
+]
+
+[[ishikawa.category]]
+name = "Material"
+causes = [
+  { text = "Late raw material from suppliers", modeled = "yes" },
+  { text = "Material shortages and quality rejects", modeled = "no" },
+]
+
+[[ishikawa.category]]
+name = "Manpower"
+causes = [
+  { text = "Overtime limited to a few 2-hour blocks per day", modeled = "yes" },
+  { text = "Operator skills and absences", modeled = "no" },
+]
+
+[[ishikawa.category]]
+name = "Measurement"
+causes = [
+  { text = "Registered lead time ignores load, routing length and batch size", modeled = "yes" },
+  { text = "Plan judged by a forecast risk learned from simulated data, not by real outcomes", modeled = "partly" },
+]
+
+[[ishikawa.category]]
+name = "Environment"
+causes = [
+  { text = "Yearly cycle and slow growth of the shop load", modeled = "yes" },
+  { text = "Urgent orders arriving during the day", modeled = "no" },
+]
+
+[macro_process]
+
+[[macro_process.project]]
+step = "Pre-register the success criteria"
+output = "Experiment plan, written before any model or circuit"
+
+[[macro_process.project]]
+step = "Generate the synthetic order history"
+output = "Orders file with a fixed seed and a fixed hash"
+
+[[macro_process.project]]
+step = "Forecast lead time and delay risk"
+output = "Forecast metrics on a temporal test split"
+
+[[macro_process.project]]
+step = "Build the daily order books"
+output = "Books of 7 orders, rule plans and the exact optimum"
+
+[[macro_process.project]]
+step = "Formulate QUBO and Ising"
+output = "11-qubit problem checked by mutation tests"
+
+[[macro_process.project]]
+step = "Run QAOA on the ideal and noisy simulators"
+output = "Results read against the pre-registered criteria"
+
+[[macro_process.project]]
+step = "Run on real IBM Quantum hardware"
+output = "Job IDs, backend, shots and counts"
+
+[[macro_process.project]]
+step = "Demo, figures and documents"
+output = "Plan-of-the-day demo, figures and management documents"
+
+[[macro_process.project]]
+step = "Quality gates and publication"
+output = "Public repository and post"
+
+[[macro_process.as_is]]
+step = "Register the order with the master-data lead time"
+actor = "Sales and planning"
+problem = "The promise ignores shop load, routing length and late material"
+
+[[macro_process.as_is]]
+step = "Place the day's overtime by earliest due date"
+actor = "Production planner"
+problem = "The rule looks at dates only, not at how much each block saves"
+
+[[macro_process.as_is]]
+step = "Find the delay when the order is already late"
+actor = "Production and customer service"
+problem = "No time left to act"
+
+[[macro_process.to_be]]
+step = "Forecast the real lead time and the delay risk of each open order"
+actor = "AI model"
+change = "Risk comes from forecast errors measured on past orders, not from the master data"
+
+[[macro_process.to_be]]
+step = "Price one overtime block per order"
+actor = "Planning rule"
+change = "Value = risk removed by the overtime x delay cost of the customer"
+
+[[macro_process.to_be]]
+step = "Choose the overtime plan"
+actor = "Production planner"
+change = "A simple greedy value-per-block rule is used today; QAOA stays an experiment and does not decide yet"
+
+[[macro_process.to_be]]
+step = "Review and release the plan of the day"
+actor = "Production planner"
+change = "The decision stays with a person, with the numbers on one screen"
+
+[raci]
+roles = ["Product owner", "Developer", "Reviewer", "IBM Quantum hardware provider", "CI"]
+
+# One cell per role, in the order above: R, A, C, I, A/R (accountable and doing the work) or "-".
+[[raci.activity]]
+name = "Problem framing and thesis"
+letters = ["A", "R", "C", "-", "-"]
+
+[[raci.activity]]
+name = "Pre-registered experiment plan"
+letters = ["A", "R", "C", "-", "-"]
+
+[[raci.activity]]
+name = "Synthetic data and lead-time forecast"
+letters = ["A", "R", "C", "-", "I"]
+
+[[raci.activity]]
+name = "QUBO and Ising formulation with mutation check"
+letters = ["A", "R", "C", "-", "I"]
+
+[[raci.activity]]
+name = "QAOA on the ideal and noisy simulators"
+letters = ["A", "R", "C", "-", "I"]
+
+[[raci.activity]]
+name = "Real run on IBM Quantum hardware"
+letters = ["A", "R", "I", "R", "-"]
+
+[[raci.activity]]
+name = "Demo and figures"
+letters = ["A", "R", "C", "-", "I"]
+
+[[raci.activity]]
+name = "Management documents"
+letters = ["A", "R", "C", "-", "I"]
+
+[[raci.activity]]
+name = "Tests, lint and secret scan on every pull request"
+letters = ["I", "A", "C", "-", "R"]
+
+[[raci.activity]]
+name = "Independent review before each pull request"
+letters = ["A", "C", "R", "-", "-"]
+
+[[raci.activity]]
+name = "Merge of each pull request"
+letters = ["A/R", "I", "I", "-", "C"]
+
+[[raci.activity]]
+name = "Video, post and publication"
+letters = ["A/R", "C", "C", "-", "-"]
