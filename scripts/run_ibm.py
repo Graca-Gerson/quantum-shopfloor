@@ -494,7 +494,22 @@ def main(argv: list[str] | None = None, *, runtime: ModuleType | None = None) ->
     parser.add_argument("--overwrite-jobs", action="store_true", help="replace an earlier job record")
     parser.add_argument("--force-over-quota", action="store_true", help="submit even if the estimate exceeds the quota")
     args = parser.parse_args(argv)
+    saved: dict[str, str] = {}  # job IDs written to JOBS_PATH by this run, filled as they are saved
+    try:
+        return _run(args, runtime, saved)
+    except KeyboardInterrupt:
+        # Ctrl-C anywhere (prompt, transpilation, between submissions): one line, no traceback,
+        # because a traceback prints local paths on a screen recording.
+        if saved:
+            raise SystemExit(
+                f"interrupted; job IDs saved in {JOBS_PATH.name} ({', '.join(saved)}): "
+                "check them with --retrieve and the workloads page before sending again"
+            ) from None
+        raise SystemExit("interrupted: not submitted") from None
 
+
+def _run(args: argparse.Namespace, runtime: ModuleType | None, saved: dict[str, str]) -> int:
+    """Body of :func:`main` after the arguments are parsed; records each saved job ID in ``saved``."""
     plan = load_plan()
     if args.simulate:
         backend = qaoa.load_fake_backend(SIMULATED_BACKEND)
@@ -538,6 +553,7 @@ def main(argv: list[str] | None = None, *, runtime: ModuleType | None = None) ->
                 summaries,
                 estimate,
             )
+            saved[setting] = job_ids[setting]
             print(f"job ID saved to {JOBS_PATH.name}: {setting} = {job_ids[setting]}")
     # result() waits for the job; on hardware the IDs are already saved, so a failure here is
     # reported in one line and the jobs can still be inspected later with --retrieve.

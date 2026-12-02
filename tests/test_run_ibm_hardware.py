@@ -504,3 +504,48 @@ def test_ctrl_c_while_waiting_stops_in_one_line_and_keeps_the_ids(run_ibm, crede
     record = json.loads(run_ibm.JOBS_PATH.read_text(encoding="utf-8"))
     assert sorted(record["jobs"]) == sorted(run_ibm.MITIGATION_SETTINGS)
     assert not (credentials / "run.json").exists()
+
+
+def _interrupt_outcome(run_ibm, argv, runtime) -> str:
+    """Run the script and return the one-line stop message; an escaped Ctrl-C fails the test."""
+    try:
+        _run(run_ibm, argv, runtime)
+    except KeyboardInterrupt:
+        pytest.fail("Ctrl-C escaped the script: the terminal would show a traceback")
+    except SystemExit as stop:
+        return str(stop.code)
+    pytest.fail("the script returned normally after Ctrl-C")
+
+
+def test_ctrl_c_at_the_confirmation_prompt_stops_in_one_line_and_submits_nothing(
+    run_ibm, credentials, monkeypatch
+) -> None:
+    def interrupted(prompt=""):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr("builtins.input", interrupted)
+    fake = FakeRuntime()
+    message = _interrupt_outcome(run_ibm, ["--shots", "64", "--max-books", "1"], fake.module())
+    assert "\n" not in message and "not submitted" in message
+    assert fake.submissions == [] and not run_ibm.JOBS_PATH.exists()
+
+
+def test_ctrl_c_between_the_two_submissions_keeps_the_first_id(run_ibm, credentials) -> None:
+    # The worst moment on camera: the first job is already sent and its ID saved.
+    fake = FakeRuntime()
+    module = fake.module()
+    original = module.SamplerV2
+
+    class InterruptedSecondRun(original):
+        def run(self, pubs):
+            if len(fake.submissions) == 1:
+                raise KeyboardInterrupt
+            return super().run(pubs)
+
+    module.SamplerV2 = InterruptedSecondRun
+    argv = ["--yes", "--shots", "64", "--max-books", "1", "--output", str(credentials / "run.json")]
+    message = _interrupt_outcome(run_ibm, argv, module)
+    assert "\n" not in message and "--retrieve" in message and run_ibm.JOBS_PATH.name in message
+    record = json.loads(run_ibm.JOBS_PATH.read_text(encoding="utf-8"))
+    assert list(record["jobs"]) == [next(iter(run_ibm.MITIGATION_SETTINGS))]
+    assert len(fake.submissions) == 1

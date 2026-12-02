@@ -54,8 +54,8 @@ gantt
 
 ## Order of the last steps
 
-Re-plan of 2026-12-02. Pull request 5 and the recording kit, planned for 2026-12-01, had not
-started, and the one-day buffer of risk R6 was used up. New order: recording kit (2026-12-02) →
+Re-plan of 2026-12-02. Pull request 5 (planned for 2026-11-30 to 2026-12-01) and the recording
+kit (planned for 2026-12-01) were still to do, and the one-day buffer of risk R6 was used up. New order: recording kit (2026-12-02) →
 run on real hardware, S2 (morning of 2026-12-03) → pull request 5, READMEs and quality gates,
 with the hardware results (2026-12-03/04) → repository made public (2026-12-04) → video
 (2026-12-05/06) → post (2026-12-07). The margin of risk R6 now runs to 2026-12-08 (see the
