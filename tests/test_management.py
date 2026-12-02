@@ -151,6 +151,13 @@ def test_titles_of_open_work_carry_no_date(records):
             assert not iso_date.search(r.title), r.code
 
 
+def test_recording_kit_is_recorded_as_done(records):
+    # QS-13 is the internal recording kit of the real run; its status is done once the kit is
+    # complete and the local rehearsal passed (2026-12-02). The real run QS-14 is still to do.
+    by = _by_code(records)
+    assert (by["QS-13"].status, by["QS-14"].status) == ("done", "pending")
+
+
 def test_management_tasks_close_with_this_pull_request(records):
     # The CSV records the status after the management pull request is merged.
     by = _by_code(records)

@@ -35,7 +35,7 @@ gantt
     QS-18 Macro process (AS IS / TO BE) and Ishikawa 6M :done, qs18, 2026-11-29, 1d
     QS-19 RACI matrix by roles :done, qs19, 2026-11-29, 1d
     QS-10 Figures in 16x9 and 9x16 and social preview :done, qs10, 2026-11-30, 1d
-    QS-13 Recording kit :qs13, 2026-12-02, 1d
+    QS-13 Recording kit :done, qs13, 2026-12-02, 1d
     QS-11 READMEs in Portuguese and English :qs11, 2026-12-03, 2d
     QS-12 Quality gates G1-G7 :crit, qs12, 2026-12-03, 2d
     section S2 real hardware
