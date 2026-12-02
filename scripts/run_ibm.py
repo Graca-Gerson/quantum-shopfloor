@@ -427,6 +427,37 @@ def _report(
     }
 
 
+def console_summary(report: dict) -> list[str]:
+    """Lines printed at the end of a submission and of ``--retrieve``: the evidence on screen.
+
+    The screen recording of the hardware run shows these lines, so they carry what the video
+    needs (backend, shots, job IDs, the measured median probability of sampling the optimum next
+    to the uniform reference, and the verdict) and nothing that identifies the account.
+
+    Parameters
+    ----------
+    report : dict
+        Report as written by the script (``hardware_run.json`` or the rehearsal file).
+
+    Returns
+    -------
+    list of str
+        One line for the backend, one per mitigation setting, and the verdict line last.
+        Probabilities are in percent with two decimals.
+    """
+    head = f"backend {report['backend']}, {report['shots']} shots"
+    if report.get("submitted_utc"):
+        head += f", submitted {report['submitted_utc']}"
+    lines = [head]
+    for run in report["runs"]:
+        lines.append(
+            f"  {run['setting']}: job {run['job_id']}, median P(optimum) {100 * run['median_p_optimum']:.2f} % "
+            f"(uniform {100 * qaoa.UNIFORM_P_OPTIMUM:.2f} %)"
+        )
+    lines.append(f"verdict (noisy-layer table, without mitigation): {report['verdict']}")
+    return lines
+
+
 # --- Entry point -----------------------------------------------------------------------------
 
 
@@ -518,7 +549,7 @@ def main(argv: list[str] | None = None, *, runtime: ModuleType | None = None) ->
     submitted = json.loads(JOBS_PATH.read_text(encoding="utf-8"))["submitted_utc"] if mode == "hardware" else None
     report = _report(mode, backend.name, args.shots, problems, info, results, summaries, estimate, submitted)
     Path(output).write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
-    print(f"verdict (noisy-layer table, without mitigation): {report['verdict']}")
+    print("\n".join(console_summary(report)))
     return 0
 
 
@@ -552,7 +583,8 @@ def _wait_for_result(setting: str, job, hint: str = "") -> list:
     Raises
     ------
     SystemExit
-        If the job failed, was cancelled or ran out of time.
+        If the job failed, was cancelled or ran out of time, or the wait was interrupted with
+        Ctrl-C (one line, no traceback).
     """
     from qiskit_ibm_runtime.exceptions import (
         RuntimeInvalidStateError,
@@ -564,6 +596,10 @@ def _wait_for_result(setting: str, job, hint: str = "") -> list:
         return list(job.result())
     except (RuntimeJobFailureError, RuntimeInvalidStateError, RuntimeJobMaxTimeoutError):
         raise SystemExit(_ended_message(setting, job) + hint) from None
+    except KeyboardInterrupt:
+        # Ctrl-C during a long queue: a traceback would print local paths on screen. The IDs are
+        # already saved on hardware, so the wait can be resumed with --retrieve.
+        raise SystemExit(f"stopped waiting for job {job.job_id()} ({setting})" + hint) from None
 
 
 def _fetch_finished(service, setting: str, job_id: str) -> list:
@@ -635,7 +671,7 @@ def _retrieve(service, output: Path) -> int:
         record["submitted_utc"],
     )
     Path(output).write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
-    print(f"verdict (noisy-layer table, without mitigation): {report['verdict']}")
+    print("\n".join(console_summary(report)))
     return 0
 
 

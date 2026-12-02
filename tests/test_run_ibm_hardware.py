@@ -447,3 +447,60 @@ def test_reports_carry_the_submission_time_of_the_jobs(run_ibm, submitted, monke
     _run(run_ibm, ["--retrieve", "--output", str(tmp_path / "again.json")], fake.module())
     again = json.loads((tmp_path / "again.json").read_text(encoding="utf-8"))
     assert again["submitted_utc"] == record["submitted_utc"]  # evidence: when it ran, not when it was fetched
+
+
+# --- (g) what the screen recording of S2 shows ------------------------------------------------
+
+
+def test_console_summary_names_backend_jobs_and_measured_numbers(run_ibm, submitted) -> None:
+    report = json.loads(submitted["report"].read_text(encoding="utf-8"))
+    lines = run_ibm.console_summary(report)
+    assert lines[0].startswith(f"backend {report['backend']}, {SHOTS} shots")
+    for run in report["runs"]:
+        line = next(text for text in lines if text.strip().startswith(run["setting"] + ":"))
+        assert run["job_id"] in line
+        assert f"median P(optimum) {100 * run['median_p_optimum']:.2f} %" in line
+        assert f"uniform {100 * qaoa.UNIFORM_P_OPTIMUM:.2f} %" in line
+    assert lines[-1] == f"verdict (noisy-layer table, without mitigation): {report['verdict']}"
+
+
+def test_submission_and_retrieve_print_the_same_summary(run_ibm, submitted, monkeypatch, tmp_path) -> None:
+    report = json.loads(submitted["report"].read_text(encoding="utf-8"))
+    for line in run_ibm.console_summary(report)[1:]:  # the backend line carries no date: same in both
+        assert line in submitted["stdout"]
+    monkeypatch.setenv("IBM_QUANTUM_TOKEN", DUMMY_CREDENTIAL)
+    monkeypatch.setenv("IBM_QUANTUM_INSTANCE", DUMMY_INSTANCE)
+    _redirect_outputs(monkeypatch, run_ibm, tmp_path)
+    monkeypatch.setattr(run_ibm, "JOBS_PATH", submitted["jobs"])
+    fake = FakeRuntime(jobs=copy.deepcopy(submitted["fake"].jobs))
+    status, stdout = _run(run_ibm, ["--retrieve", "--output", str(tmp_path / "r.json")], fake.module())
+    assert status == 0
+    for line in run_ibm.console_summary(report)[1:]:
+        assert line in stdout
+    for secret in (DUMMY_CREDENTIAL, DUMMY_INSTANCE, "crn:"):
+        assert secret not in stdout
+
+
+def test_ctrl_c_while_waiting_stops_in_one_line_and_keeps_the_ids(run_ibm, credentials, monkeypatch) -> None:
+    # A long queue on camera: Gerson presses Ctrl-C after the IDs are saved. No traceback (it
+    # would show local paths); one line that points to --retrieve; the record keeps both IDs.
+    import fake_ibm_runtime
+
+    def interrupted(self):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(fake_ibm_runtime.FakeJob, "result", interrupted)
+    argv = ["--yes", "--shots", "64", "--max-books", "1", "--output", str(credentials / "run.json")]
+    try:
+        _run(run_ibm, argv, FakeRuntime().module())
+    except KeyboardInterrupt:
+        # Caught here so an unhandled Ctrl-C fails this test instead of aborting the whole session.
+        pytest.fail("Ctrl-C escaped the script: the terminal would show a traceback")
+    except SystemExit as stop:
+        message = str(stop.code)
+    else:
+        pytest.fail("the script returned normally after Ctrl-C")
+    assert "\n" not in message and "--retrieve" in message and run_ibm.JOBS_PATH.name in message
+    record = json.loads(run_ibm.JOBS_PATH.read_text(encoding="utf-8"))
+    assert sorted(record["jobs"]) == sorted(run_ibm.MITIGATION_SETTINGS)
+    assert not (credentials / "run.json").exists()
