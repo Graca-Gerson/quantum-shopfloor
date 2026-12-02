@@ -8,15 +8,17 @@ task, deliverable and risk. A test fails when this chart and the CSV disagree.
 - **Sections.** `S1 build` holds the coding sessions up to the quality gates and the recording kit;
   `S2 real hardware` is the run on IBM Quantum hardware; `Publication` is the video and the post;
   `Deliverables` are the milestones.
-- **Bars.** Dates are the baseline planned on 2026-11-26/27 (both ends inclusive). Work that
-  finished earlier than planned keeps its baseline bar; the status says where it stands.
+- **Bars.** Dates are the current plan, the `planned_*` columns of the CSV (both ends inclusive),
+  re-planned on 2026-12-02. The baseline planned on 2026-11-26/27 stays untouched in the
+  `baseline_*` columns, so every move can be measured against it. Work that finished earlier than
+  planned keeps its bar; the status says where it stands.
 - **Tags.** `done` finished, `active` in progress, `crit` critical priority.
-- **Status.** As recorded after the management pull request is merged.
+- **Status.** As recorded after the pull request that ships the CSV is merged.
 
 <!-- generated:gantt -->
 ```mermaid
 gantt
-    title Quantum Shopfloor schedule (status after the management pull request)
+    title Plan as of 2026-12-02 (replanned)
     dateFormat YYYY-MM-DD
     axisFormat %d/%m
     section S1 build
@@ -33,28 +35,31 @@ gantt
     QS-18 Macro process (AS IS / TO BE) and Ishikawa 6M :done, qs18, 2026-11-29, 1d
     QS-19 RACI matrix by roles :done, qs19, 2026-11-29, 1d
     QS-10 Figures in 16x9 and 9x16 and social preview :done, qs10, 2026-11-30, 1d
-    QS-11 READMEs in Portuguese and English :qs11, 2026-11-30, 1d
-    QS-12 Quality gates G1-G7 :crit, qs12, 2026-11-30, 2d
-    QS-13 Recording kit :qs13, 2026-12-01, 1d
+    QS-13 Recording kit :qs13, 2026-12-02, 1d
+    QS-11 READMEs in Portuguese and English :qs11, 2026-12-03, 2d
+    QS-12 Quality gates G1-G7 :crit, qs12, 2026-12-03, 2d
     section S2 real hardware
-    QS-14 Real run on IBM Quantum hardware (S2) :crit, qs14, 2026-12-02, 2d
+    QS-14 Real run on IBM Quantum hardware (S2) :crit, qs14, 2026-12-03, 1d
     section Publication
-    QS-15 Video recording and editing :qs15, 2026-12-04, 2d
-    QS-16 Post text and publication by 2026-12-06 :crit, qs16, 2026-12-05, 2d
+    QS-15 Video recording and editing :qs15, 2026-12-05, 2d
+    QS-16 Post text and publication :crit, qs16, 2026-12-07, 1d
     section Deliverables
     E5 Management documents (schedule, macro process, Ishikawa, GUT, RACI) :done, milestone, e5, 2026-11-29, 0d
     E1 Repository with the AI and QUBO/QAOA tested :done, milestone, e1, 2026-12-01, 0d
     E2 Demo and figures :done, milestone, e2, 2026-12-01, 0d
     E3 Result of the real-hardware run :milestone, e3, 2026-12-03, 0d
-    E4 Video and post published :milestone, e4, 2026-12-06, 0d
+    E4 Video and post published :milestone, e4, 2026-12-07, 0d
 ```
 <!-- /generated:gantt -->
 
 ## Order of the last steps
 
-Pull request 5 (READMEs and quality gates) → recording kit → run on real hardware (S2) →
-repository made public → video and post, by 2026-12-06. The one-day buffer before the post is
-the mitigation of risk R6 (see the [GUT matrix](gut_matrix.md)).
+Re-plan of 2026-12-02. Pull request 5 and the recording kit, planned for 2026-12-01, had not
+started, and the one-day buffer of risk R6 was used up. New order: recording kit (2026-12-02) →
+run on real hardware, S2 (morning of 2026-12-03) → pull request 5, READMEs and quality gates,
+with the hardware results (2026-12-03/04) → repository made public (2026-12-04) → video
+(2026-12-05/06) → post (2026-12-07). The margin of risk R6 now runs to 2026-12-08 (see the
+[GUT matrix](gut_matrix.md)).
 
 ## How to update
 

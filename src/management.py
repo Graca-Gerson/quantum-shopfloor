@@ -201,7 +201,7 @@ def _check_level(record: Record, name: str, *, required: bool) -> None:
 # Gantt sections, in display order: S1 (build), S2 (real hardware), then the tasks outside a
 # coding session (publication), and the deliverables as milestones at the end.
 GANTT_SECTIONS = {"S1": "S1 build", "S2": "S2 real hardware", None: "Publication", "deliverable": "Deliverables"}
-GANTT_TITLE = "Quantum Shopfloor schedule (status after the management pull request)"
+GANTT_TITLE = "Plan as of 2026-12-02 (replanned)"
 
 # Each document and the generated blocks it carries, between ``<!-- generated:NAME -->`` markers.
 DOC_BLOCKS: dict[str, tuple[str, ...]] = {
