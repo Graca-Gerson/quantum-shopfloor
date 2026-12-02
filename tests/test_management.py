@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import re
 
 import pytest
 
@@ -43,10 +44,63 @@ def test_shipped_csv_passes_validation(records):
     management.validate(records)
 
 
-def test_baseline_dates_equal_planned_dates(records):
-    # Baseline dates are the dates first planned; nothing has been re-planned since.
-    for r in records:
-        assert (r.baseline_start, r.baseline_end) == (r.planned_start, r.planned_end), r.code
+# Baseline planned on 2026-11-26/27, frozen: a re-plan changes only the planned_* columns.
+ORIGINAL_BASELINE = {
+    "QS-01": ("2026-11-26", "2026-11-26"),
+    "QS-02": ("2026-11-26", "2026-11-27"),
+    "QS-03": ("2026-11-27", "2026-11-27"),
+    "QS-04": ("2026-11-27", "2026-11-28"),
+    "QS-05": ("2026-11-28", "2026-11-28"),
+    "QS-06": ("2026-11-28", "2026-11-29"),
+    "QS-07": ("2026-11-29", "2026-11-29"),
+    "QS-08": ("2026-11-29", "2026-11-29"),
+    "QS-09": ("2026-11-29", "2026-11-30"),
+    "QS-10": ("2026-11-30", "2026-11-30"),
+    "QS-11": ("2026-11-30", "2026-11-30"),
+    "QS-12": ("2026-11-30", "2026-12-01"),
+    "QS-13": ("2026-12-01", "2026-12-01"),
+    "QS-14": ("2026-12-02", "2026-12-03"),
+    "QS-15": ("2026-12-04", "2026-12-05"),
+    "QS-16": ("2026-12-05", "2026-12-06"),
+    "QS-17": ("2026-11-29", "2026-11-29"),
+    "QS-18": ("2026-11-29", "2026-11-29"),
+    "QS-19": ("2026-11-29", "2026-11-29"),
+    "E1": ("2026-12-01", "2026-12-01"),
+    "E2": ("2026-12-01", "2026-12-01"),
+    "E3": ("2026-12-03", "2026-12-03"),
+    "E4": ("2026-12-06", "2026-12-06"),
+    "E5": ("2026-11-29", "2026-11-29"),
+    "R1": ("2026-12-03", "2026-12-03"),
+    "R2": ("2026-11-30", "2026-11-30"),
+    "R3": ("2026-11-30", "2026-11-30"),
+    "R4": ("2026-12-06", "2026-12-06"),
+    "R5": ("2026-12-01", "2026-12-01"),
+    "R6": ("2026-12-06", "2026-12-06"),
+}
+
+# Plan of 2026-12-02 (re-plan after the buffer of risk R6 was used up): code -> planned dates.
+REPLANNED_2026_12_02 = {
+    "QS-13": ("2026-12-02", "2026-12-02"),
+    "QS-14": ("2026-12-03", "2026-12-03"),
+    "QS-11": ("2026-12-03", "2026-12-04"),
+    "QS-12": ("2026-12-03", "2026-12-04"),
+    "QS-15": ("2026-12-05", "2026-12-06"),
+    "QS-16": ("2026-12-07", "2026-12-07"),
+    "E3": ("2026-12-03", "2026-12-03"),
+    "E4": ("2026-12-07", "2026-12-07"),
+    "R6": ("2026-12-08", "2026-12-08"),
+}
+
+
+def test_baseline_is_the_original_plan(records):
+    # The baseline is never edited: it is what the re-plans are measured against.
+    actual = {r.code: (r.baseline_start.isoformat(), r.baseline_end.isoformat()) for r in records}
+    assert actual == ORIGINAL_BASELINE
+
+
+def test_only_the_replanned_records_moved_away_from_the_baseline(records):
+    moved = {r.code for r in records if (r.baseline_start, r.baseline_end) != (r.planned_start, r.planned_end)}
+    assert moved == {code for code, dates in REPLANNED_2026_12_02.items() if dates != ORIGINAL_BASELINE[code]}
 
 
 def test_r2_is_recorded_as_materialized_and_closed(records):
@@ -68,14 +122,40 @@ def test_gut_scores_exist_only_on_risks(records):
             assert scores == (None, None, None), r.code
 
 
-def test_recording_kit_stays_before_the_real_hardware_run(records):
-    # Order of 29/11: PR 5 -> QS-13 (01/12) -> S2 (QS-14, 02-03/12) -> QS-15/16 (04-06/12).
+def test_planned_dates_follow_the_order_of_2026_12_02(records):
+    # Order of 02/12: QS-13 kit (02/12) -> S2 (QS-14, morning of 03/12) -> PR 5 (QS-11/12, 03-04/12,
+    # with the hardware results) -> QS-15 video (05-06/12) -> QS-16 post (07/12) -> R6 margin (08/12).
     by = _by_code(records)
-    assert (by["QS-13"].planned_start, by["QS-13"].planned_end) == (dt.date(2026, 12, 1), dt.date(2026, 12, 1))
-    assert (by["QS-14"].planned_start, by["QS-14"].planned_end) == (dt.date(2026, 12, 2), dt.date(2026, 12, 3))
-    assert by["QS-12"].planned_end <= by["QS-13"].planned_start < by["QS-14"].planned_start
-    assert by["QS-14"].planned_end < by["QS-15"].planned_start
-    assert by["QS-16"].planned_end == dt.date(2026, 12, 6)
+    for code, (start, end) in REPLANNED_2026_12_02.items():
+        assert (by[code].planned_start.isoformat(), by[code].planned_end.isoformat()) == (start, end), code
+    assert by["QS-13"].planned_end < by["QS-14"].planned_start
+    assert by["QS-14"].planned_start <= by["QS-11"].planned_start == by["QS-12"].planned_start
+    assert max(by["QS-11"].planned_end, by["QS-12"].planned_end) < by["QS-15"].planned_start
+    assert by["QS-15"].planned_end < by["QS-16"].planned_start
+    assert by["E4"].planned_end == by["QS-16"].planned_end < by["R6"].planned_end
+
+
+def test_r6_records_the_buffer_used_up(records):
+    # Re-plan of 02/12: the one-day buffer was consumed, so the risk is now likely and more urgent.
+    r6 = _by_code(records)["R6"]
+    assert (r6.status, r6.probability, r6.impact) == ("open", "high", "high")
+    assert (r6.gravity, r6.urgency, r6.tendency) == (4, 5, 4)
+
+
+def test_titles_of_open_work_carry_no_date(records):
+    # A planned date lives only in the planned_* columns; a date in a title goes stale at the next
+    # re-plan. Closed or finished records may keep a date as history (R2 "materialized on ...").
+    iso_date = re.compile(r"\d{4}-\d{2}-\d{2}")
+    for r in records:
+        if r.status not in ("done", "closed"):
+            assert not iso_date.search(r.title), r.code
+
+
+def test_recording_kit_is_recorded_as_done(records):
+    # QS-13 is the internal recording kit of the real run; its status is done once the kit is
+    # complete and the local rehearsal passed (2026-12-02). The real run QS-14 is still to do.
+    by = _by_code(records)
+    assert (by["QS-13"].status, by["QS-14"].status) == ("done", "pending")
 
 
 def test_management_tasks_close_with_this_pull_request(records):
@@ -174,9 +254,13 @@ def test_gantt_sections_follow_the_session_order(records):
     text = management.gantt_mermaid(records)
     sections = [line.strip() for line in text.splitlines() if line.strip().startswith("section ")]
     assert sections == [f"section {name}" for name in management.GANTT_SECTIONS.values()]
-    # QS-13 (recording kit) is the last S1 task, before the S2 real run (order of 29/11).
+    # QS-13 (recording kit) is drawn in S1 and the real run QS-14 in S2.
     s1, s2 = text.index("section S1"), text.index("section S2")
     assert s1 < text.index("    QS-13 ") < s2 < text.index("    QS-14 ")
+
+
+def test_gantt_title_says_the_plan_was_replanned(records):
+    assert "    title Plan as of 2026-12-02 (replanned)\n" in management.gantt_mermaid(records)
 
 
 def test_gantt_does_not_detail_the_screen_recording(records):

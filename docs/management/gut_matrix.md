@@ -20,7 +20,7 @@ statuses come from [`tasks.csv`](tasks.csv); the table and the figure are genera
 <!-- generated:gut -->
 | Rank | Code | Risk | G | U | T | Score (G×U×T) | Status |
 |:---:|:---:|---|:---:|:---:|:---:|:---:|:---:|
-| 1 | R6 | Publication deadline of 2026-12-06 | 4 | 4 | 4 | 64 | open |
+| 1 | R6 | Publication deadline | 4 | 5 | 4 | 80 | open |
 | 2 | R5 | AI assistant session quota runs out in the middle of a step | 3 | 4 | 3 | 36 | open |
 | 3 | R3 | AI model relearns the rule of the simulated data | 3 | 3 | 3 | 27 | open |
 | 4 | R1 | IBM Quantum hardware access or quota unavailable for the real run | 5 | 2 | 2 | 20 | open |
@@ -34,8 +34,10 @@ statuses come from [`tasks.csv`](tasks.csv); the table and the figure are genera
   reported as measured, against the criteria registered before any run, and the thesis was
   adjusted to "AI predicts. Quantum doesn't decide yet, and I measured why." It stays in the
   list, after the open risks, as the record of the largest risk of the project.
-- **R6, publication deadline:** the real run ends on 2026-12-03, before the video starts, and the
-  plan keeps one day of buffer before the post.
+- **R6, publication deadline:** the one-day buffer was used up (pull request 5 and the recording
+  kit slipped past 2026-12-01). Re-planned on 2026-12-02: probability raised from medium to high
+  and urgency from 4 to 5. The real run is on the morning of 2026-12-03, before the video starts;
+  the post is planned for 2026-12-07, with a margin to 2026-12-08.
 - **R5, AI assistant session quota:** every stop of a session leaves a written restart point.
 - **R3, the model relearns the rule of the simulated data:** declared as a limitation; accuracy
   on these data says nothing about a real factory.
