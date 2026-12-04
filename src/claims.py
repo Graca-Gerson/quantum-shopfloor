@@ -22,7 +22,7 @@ from pathlib import Path
 
 import numpy as np
 
-from src import demo, forecast, order_book, qaoa, qubo
+from src import data, demo, forecast, order_book, qaoa, qubo
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results"
@@ -312,7 +312,16 @@ def facts(lang: str = "en") -> dict[str, str]:
     ref = hw["reference"]
     lo, hi = hw["depth_range"]
 
+    ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    python = re.search(r'python-version: "([\d.]+)"', ci).group(1)
+
     return {
+        # Environment and names that carry a number.
+        "python": f"Python {python}",
+        "event": "Qiskit Fall Fest 2026",
+        "n_data": f"{num(data.N_ORDERS, 0, lang)} {'ordens' if pt else 'orders'}",
+        "block_hours": f"{order_book.BLOCK_HOURS} h",
+        "load_knee": pct(data.LOAD_KNEE_PCT / 100, 0, lang),
         # Problem size (constants).
         "n_orders": f"{order_book.N_ORDERS_IN_BOOK} {'ordens' if pt else 'orders'}",
         "n_qubits": f"{qubo.N_QUBITS} qubits",
