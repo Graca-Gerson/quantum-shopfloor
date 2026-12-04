@@ -91,6 +91,22 @@ REPLANNED_2026_12_02 = {
     "R6": ("2026-12-08", "2026-12-08"),
 }
 
+# Plan of 2026-12-04 (the real run slipped from 2026-12-03 to 2026-12-04): code -> planned dates.
+# The video recording starts on the day of the real run, because the run itself is recorded.
+REPLANNED_2026_12_04 = {
+    "QS-11": ("2026-12-04", "2026-12-04"),
+    "QS-12": ("2026-12-04", "2026-12-04"),
+    "QS-14": ("2026-12-04", "2026-12-04"),
+    "E3": ("2026-12-04", "2026-12-04"),
+    "QS-15": ("2026-12-04", "2026-12-07"),
+    "QS-16": ("2026-12-08", "2026-12-08"),
+    "E4": ("2026-12-08", "2026-12-08"),
+    "R5": ("2026-12-08", "2026-12-08"),
+}
+
+# Current plan: every re-plan, the latest one winning.
+CURRENT_PLAN = {**REPLANNED_2026_12_02, **REPLANNED_2026_12_04}
+
 
 def test_baseline_is_the_original_plan(records):
     # The baseline is never edited: it is what the re-plans are measured against.
@@ -100,7 +116,7 @@ def test_baseline_is_the_original_plan(records):
 
 def test_only_the_replanned_records_moved_away_from_the_baseline(records):
     moved = {r.code for r in records if (r.baseline_start, r.baseline_end) != (r.planned_start, r.planned_end)}
-    assert moved == {code for code, dates in REPLANNED_2026_12_02.items() if dates != ORIGINAL_BASELINE[code]}
+    assert moved == {code for code, dates in CURRENT_PLAN.items() if dates != ORIGINAL_BASELINE[code]}
 
 
 def test_r2_is_recorded_as_materialized_and_closed(records):
@@ -122,17 +138,20 @@ def test_gut_scores_exist_only_on_risks(records):
             assert scores == (None, None, None), r.code
 
 
-def test_planned_dates_follow_the_order_of_2026_12_02(records):
-    # Order of 02/12: QS-13 kit (02/12) -> S2 (QS-14, morning of 03/12) -> PR 5 (QS-11/12, 03-04/12,
-    # with the hardware results) -> QS-15 video (05-06/12) -> QS-16 post (07/12) -> R6 margin (08/12).
+def test_planned_dates_follow_the_order_of_2026_12_04(records):
+    # Order of 04/12: QS-13 kit (02/12) -> S2 (QS-14, 04/12) -> PR with the hardware results
+    # (QS-11/12, 04/12) -> QS-15 video (04-07/12, it starts with the recorded run) -> QS-16 post
+    # (08/12), on the last day of the R6 margin: no buffer is left.
     by = _by_code(records)
-    for code, (start, end) in REPLANNED_2026_12_02.items():
+    for code, (start, end) in CURRENT_PLAN.items():
         assert (by[code].planned_start.isoformat(), by[code].planned_end.isoformat()) == (start, end), code
     assert by["QS-13"].planned_end < by["QS-14"].planned_start
     assert by["QS-14"].planned_start <= by["QS-11"].planned_start == by["QS-12"].planned_start
-    assert max(by["QS-11"].planned_end, by["QS-12"].planned_end) < by["QS-15"].planned_start
+    assert by["QS-14"].planned_start <= by["QS-15"].planned_start
+    assert max(by["QS-11"].planned_end, by["QS-12"].planned_end) <= by["QS-15"].planned_end
     assert by["QS-15"].planned_end < by["QS-16"].planned_start
-    assert by["E4"].planned_end == by["QS-16"].planned_end < by["R6"].planned_end
+    assert by["E4"].planned_end == by["QS-16"].planned_end <= by["R6"].planned_end
+    assert by["R5"].planned_end == by["R6"].planned_end  # the assistant quota matters to the end
 
 
 def test_r6_records_the_buffer_used_up(records):
@@ -151,11 +170,28 @@ def test_titles_of_open_work_carry_no_date(records):
             assert not iso_date.search(r.title), r.code
 
 
-def test_recording_kit_is_recorded_as_done(records):
-    # QS-13 is the internal recording kit of the real run; its status is done once the kit is
-    # complete and the local rehearsal passed (2026-12-02). The real run QS-14 is still to do.
+def test_recording_kit_and_real_run_are_recorded_as_done(records):
+    # QS-13 is the internal recording kit (done on 2026-12-02); QS-14 is the real run and E3 its
+    # result (done on 2026-12-04, two jobs on ibm_kingston).
     by = _by_code(records)
-    assert (by["QS-13"].status, by["QS-14"].status) == ("done", "pending")
+    assert [by[c].status for c in ("QS-13", "QS-14", "E3")] == ["done"] * 3
+
+
+def test_readmes_and_quality_gates_close_with_this_pull_request(records):
+    # The CSV records the status after the pull request that ships it is merged.
+    by = _by_code(records)
+    assert [by[c].status for c in ("QS-11", "QS-12")] == ["done"] * 2
+    assert [by[c].status for c in ("QS-15", "QS-16", "E4")] == ["pending"] * 3
+
+
+def test_risk_decisions_of_2026_12_04(records):
+    # R1 did not happen: the real run used a small part of the quota (see hardware_usage.json).
+    # R3 is mitigated by declaring the limitation in the READMEs and the claims; R5 lasts to the end.
+    by = _by_code(records)
+    assert by["R1"].status == "closed"
+    assert by["R3"].status == "mitigated"
+    assert (by["R3"].planned_start.isoformat(), by["R3"].planned_end.isoformat()) == ORIGINAL_BASELINE["R3"]
+    assert by["R5"].status == "open"
 
 
 def test_management_tasks_close_with_this_pull_request(records):
@@ -260,7 +296,7 @@ def test_gantt_sections_follow_the_session_order(records):
 
 
 def test_gantt_title_says_the_plan_was_replanned(records):
-    assert "    title Plan as of 2026-12-02 (replanned)\n" in management.gantt_mermaid(records)
+    assert "    title Plan as of 2026-12-04 (replanned)\n" in management.gantt_mermaid(records)
 
 
 def test_gantt_does_not_detail_the_screen_recording(records):
@@ -281,8 +317,9 @@ def test_gantt_rejects_a_title_with_a_colon(records):
 
 def test_gut_score_is_the_product_and_rows_are_ranked(records):
     rows = management.gut_rows(records)
-    # Open risks first, by score; a closed risk (history, nothing left to act on) comes last.
-    assert [row["code"] for row in rows] == ["R6", "R5", "R3", "R1", "R4", "R2"]
+    # Open and mitigated risks first, by score; closed risks (history, nothing left to act on) last,
+    # also by score: R2 materialized (100) and R1 did not happen (20).
+    assert [row["code"] for row in rows] == ["R6", "R5", "R3", "R4", "R2", "R1"]
     for row in rows:
         assert row["score"] == row["gravity"] * row["urgency"] * row["tendency"]
     assert [row["rank"] for row in rows] == list(range(1, 7))
@@ -293,7 +330,8 @@ def test_gut_ties_are_broken_by_code():
 
     base = management.load_records()
     tied = [dataclasses.replace(r, gravity=2, urgency=2, tendency=2) if r.kind == "risk" else r for r in base]
-    assert [row["code"] for row in management.gut_rows(tied)] == ["R1", "R3", "R4", "R5", "R6", "R2"]
+    # Tied scores: by code among the tracked risks, then by code among the closed ones (R1, R2).
+    assert [row["code"] for row in management.gut_rows(tied)] == ["R3", "R4", "R5", "R6", "R1", "R2"]
 
 
 def test_gut_table_lists_every_risk_with_its_status(records):

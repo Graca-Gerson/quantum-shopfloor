@@ -1,0 +1,9 @@
+{
+  "cycle_ru": 10.0,
+  "estimated_quantum_seconds": 113.8,
+  "read_on": "2026-12-04",
+  "remaining_ru": 9.71,
+  "seconds_per_ru": 60,
+  "source": "usage of the two real-run jobs as shown on the IBM Quantum platform, read by the author after both jobs finished",
+  "used_ru": 0.29
+}

@@ -22,10 +22,10 @@ statuses come from [`tasks.csv`](tasks.csv); the table and the figure are genera
 |:---:|:---:|---|:---:|:---:|:---:|:---:|:---:|
 | 1 | R6 | Publication deadline | 4 | 5 | 4 | 80 | open |
 | 2 | R5 | AI assistant session quota runs out in the middle of a step | 3 | 4 | 3 | 36 | open |
-| 3 | R3 | AI model relearns the rule of the simulated data | 3 | 3 | 3 | 27 | open |
-| 4 | R1 | IBM Quantum hardware access or quota unavailable for the real run | 5 | 2 | 2 | 20 | open |
-| 5 | R4 | CI minutes run out while the repository is private | 2 | 2 | 3 | 12 | open |
-| 6 | R2 | Noisy QAOA below the planning rules (materialized on 2026-11-27) | 4 | 5 | 5 | 100 | closed |
+| 3 | R3 | AI model relearns the rule of the simulated data | 3 | 3 | 3 | 27 | mitigated |
+| 4 | R4 | CI minutes run out while the repository is private | 2 | 2 | 3 | 12 | open |
+| 5 | R2 | Noisy QAOA below the planning rules (materialized on 2026-11-27) | 4 | 5 | 5 | 100 | closed |
+| 6 | R1 | IBM Quantum hardware access or quota unavailable for the real run | 5 | 2 | 2 | 20 | closed |
 <!-- /generated:gut -->
 
 ## Reading the matrix
@@ -36,13 +36,15 @@ statuses come from [`tasks.csv`](tasks.csv); the table and the figure are genera
   list, after the open risks, as the record of the largest risk of the project.
 - **R6, publication deadline:** the one-day buffer was used up (pull request 5 and the recording
   kit slipped past 2026-12-01). Re-planned on 2026-12-02: probability raised from medium to high
-  and urgency from 4 to 5. The real run is on the morning of 2026-12-03, before the video starts;
-  the post is planned for 2026-12-07, with a margin to 2026-12-08.
-- **R5, AI assistant session quota:** every stop of a session leaves a written restart point.
-- **R3, the model relearns the rule of the simulated data:** declared as a limitation; accuracy
-  on these data says nothing about a real factory.
-- **R1, IBM Quantum hardware access or quota unavailable for the real run:** the run is scheduled
-  early, and the script estimates the quota it needs and asks for confirmation before submitting.
+  and urgency from 4 to 5. Re-planned again on 2026-12-04: the real run slipped one day, to
+  2026-12-04; the video starts that same day, because the run itself is recorded, and the post
+  moves to 2026-12-08, the last day of the margin. No buffer is left; the scores stay at 80.
+- **R5, AI assistant session quota:** open to the end of the project (2026-12-08). Every stop of
+  a session leaves a written restart point.
+- **R3, the model relearns the rule of the simulated data:** mitigated by declaring it as a
+  limitation in the READMEs and in [`docs/claims.md`](../claims.md): accuracy on these data says
+  nothing about a real factory.
+- **R1, IBM Quantum hardware access or quota unavailable for the real run:** closed, it did not happen. The real run of 2026-12-04 used 0.29 RU (about 17 s of quantum time), against the conservative estimate of 113.8 s printed before submission; 9.71 RU of the 10 RU cycle were left. Source: [`results/hardware_usage.json`](../../results/hardware_usage.json).
 - **R4, CI minutes while the repository is private:** macOS runs only on manual dispatch.
 
 ## How to update
