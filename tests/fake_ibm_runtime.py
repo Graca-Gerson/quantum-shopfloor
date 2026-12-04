@@ -28,6 +28,7 @@ from pathlib import Path
 import numpy as np
 from qiskit import QuantumCircuit
 from qiskit.primitives.containers import BitArray, DataBin, PrimitiveResult, SamplerPubResult
+from qiskit.providers.exceptions import QiskitBackendNotFoundError
 from qiskit_ibm_runtime.exceptions import RuntimeInvalidStateError, RuntimeJobFailureError, RuntimeJobNotFound
 from qiskit_ibm_runtime.options import SamplerOptions
 
@@ -87,6 +88,7 @@ class FakeJob:
     result_value: PrimitiveResult | None = None
     error: str | None = None
     result_calls: int = 0
+    result_error: BaseException | None = None  # raised by result(), e.g. a network failure
 
     def job_id(self) -> str:
         """Return the job ID."""
@@ -103,6 +105,8 @@ class FakeJob:
     def result(self) -> PrimitiveResult:
         """Return the result, raising like ``RuntimeJobV2.result`` does for ERROR and CANCELLED."""
         self.result_calls += 1
+        if self.result_error is not None:
+            raise self.result_error
         if self.status_value not in FINAL_STATES:
             raise AssertionError(f"result() on a {self.status_value} job would block forever on the real runtime")
         if self.status_value == "ERROR":
@@ -143,6 +147,14 @@ class FakeRuntime:
         so a test can check what was already saved before each job was sent.
     record_at_submission : list
         Parsed JSON of ``watch_path`` at each submission, or None when the file did not exist.
+    connect_error : BaseException, optional
+        Raised by the service constructor (rejected credentials, unknown instance, no network).
+    unavailable : set of str
+        Device names whose ``service.backend(name)`` raises ``QiskitBackendNotFoundError``.
+    run_errors : dict of int to BaseException
+        Raised by the ``SamplerV2.run`` call of that number (0 = first submission).
+    lookup_error : BaseException, optional
+        Raised by ``service.job(job_id)`` (the --retrieve lookup).
     """
 
     jobs: dict[str, FakeJob] = field(default_factory=dict)
@@ -152,6 +164,10 @@ class FakeRuntime:
     submit_status: str = "DONE"
     watch_path: Path | None = None
     record_at_submission: list = field(default_factory=list)
+    connect_error: BaseException | None = None
+    unavailable: set[str] = field(default_factory=set)
+    run_errors: dict[int, BaseException] = field(default_factory=dict)
+    lookup_error: BaseException | None = None
 
     def module(self) -> types.SimpleNamespace:
         """Return the object passed as ``runtime=`` to the script (same attribute names)."""
@@ -163,14 +179,24 @@ class FakeRuntime:
         class QiskitRuntimeService:
             def __init__(self, **kwargs) -> None:
                 runtime.service_kwargs.append(kwargs)
+                if runtime.connect_error is not None:
+                    raise runtime.connect_error
 
             def backend(self, name: str):
                 from src import qaoa
 
                 runtime.backend_requests.append(name)
+                if name in runtime.unavailable:
+                    # Message of qiskit-ibm-runtime 0.52.1 for a device it cannot configure.
+                    raise QiskitBackendNotFoundError(
+                        f"Unable to create configuration for {name}. "
+                        "This might happen for example when a backend is retired."
+                    )
                 return qaoa.load_fake_backend(DEVICE_TO_FAKE[name])
 
             def job(self, job_id: str) -> FakeJob:
+                if runtime.lookup_error is not None:
+                    raise runtime.lookup_error
                 if job_id not in runtime.jobs:
                     raise RuntimeJobNotFound(f"Job not found: {job_id}")
                 return runtime.jobs[job_id]
@@ -192,6 +218,9 @@ class FakeRuntime:
                 circuits = list(pubs)
                 shots = self.options.default_shots
                 number = len(runtime.submissions)
+                if number in runtime.run_errors:
+                    runtime.submissions.append(Submission(self.mode.name, self.options, circuits, None))
+                    raise runtime.run_errors[number]
                 counts = [counts_for(c, shots, seed=100 * number + k) for k, c in enumerate(circuits)]
                 job = FakeJob(
                     job_id_value=f"fakejob{number:02d}",

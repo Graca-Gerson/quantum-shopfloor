@@ -17,7 +17,9 @@ Usage, from the repository root::
 Credentials are read only from the environment variables IBM_QUANTUM_TOKEN and
 IBM_QUANTUM_INSTANCE (see .env.example). Nothing that identifies the account (token, instance
 CRN, organization) is printed or written; the saved files keep the backend name, the date, the
-shots, the job IDs and the counts.
+shots, the job IDs and the counts. A failure of the IBM Quantum service (rejected credentials, an
+instance the key cannot use, an unavailable device, no network) ends in one line that says what
+to check, never in a traceback, and never repeats the token or the instance.
 """
 
 from __future__ import annotations
@@ -61,6 +63,20 @@ MITIGATION_SETTINGS = {
     "dd_twirling": {"dynamical_decoupling": True, "twirling": True},
 }
 FINAL_JOB_STATES = ("DONE", "CANCELLED", "ERROR")  # RuntimeJobV2.JOB_FINAL_STATES in 0.52.1
+
+# One line per kind of service failure. They are fixed texts on purpose: several messages of the
+# library repeat the instance name or CRN, so the library's own text is never printed.
+FAILURE_MESSAGES = {
+    "credentials": (
+        "IBM Quantum did not accept IBM_QUANTUM_TOKEN: set it to a valid API key of your IBM Quantum account"
+    ),
+    "instance": (
+        "IBM_QUANTUM_INSTANCE is not an instance this API key can use: "
+        "set it to the name or CRN of one of your IBM Quantum instances"
+    ),
+    "network": "could not reach IBM Quantum (network error): check the connection and run again",
+}
+NOTHING_SUBMITTED = "nothing was submitted"
 
 
 # --- What to run -----------------------------------------------------------------------------
@@ -160,6 +176,91 @@ def estimate_quantum_seconds(circuits: list[dict], backend, shots: int, n_settin
 # --- Where to run ----------------------------------------------------------------------------
 
 
+def _causes(error: BaseException) -> list[BaseException]:
+    """List the error and every exception it was raised from or during, outermost first."""
+    chain: list[BaseException] = []
+    while error is not None and error not in chain:
+        chain.append(error)
+        error = error.__cause__ or error.__context__
+    return chain
+
+
+def service_failure(error: BaseException, *, connecting: bool = False) -> str | None:
+    """Classify a failure raised by the IBM Quantum client.
+
+    Parameters
+    ----------
+    error : BaseException
+        The exception raised by the runtime client or by the HTTP layer under it.
+    connecting : bool, optional
+        True while the service is being created, where an invalid input can only be the instance.
+
+    Returns
+    -------
+    str or None
+        ``"network"``, ``"credentials"``, ``"instance"``, ``"service"`` (any other error of the
+        client), or None for an error that does not come from the client (a bug in this script,
+        which must keep its traceback).
+
+    Notes
+    -----
+    The network is checked first along the whole chain of causes: in qiskit-ibm-runtime 0.52.1
+    the account lookup wraps a connection failure in ``InvalidAccountError`` ("... valid API
+    token"), which would otherwise be reported as a bad key.
+    """
+    import requests
+    from ibm_cloud_sdk_core import ApiException
+    from qiskit_ibm_runtime.accounts.exceptions import AccountsError, CloudResourceNameResolutionError
+    from qiskit_ibm_runtime.api.exceptions import RequestsApiError
+    from qiskit_ibm_runtime.exceptions import IBMError, IBMInputValueError, IBMNotAuthorizedError
+
+    chain = _causes(error)
+    lost = (requests.exceptions.ConnectionError, requests.exceptions.Timeout)
+    if any(isinstance(e, lost) or (isinstance(e, RequestsApiError) and e.status_code == -1) for e in chain):
+        return "network"
+    if isinstance(error, CloudResourceNameResolutionError) or (connecting and isinstance(error, IBMInputValueError)):
+        return "instance"
+    if isinstance(error, AccountsError | IBMNotAuthorizedError):
+        return "credentials"
+    # IBM Cloud IAM answers 400 "Provided API key could not be found." for an unknown key.
+    if isinstance(error, ApiException) and error.status_code in (400, 401, 403):
+        return "credentials"
+    if isinstance(error, RequestsApiError) and error.status_code in (401, 403):
+        return "credentials"
+    if isinstance(error, IBMError | ApiException | requests.exceptions.RequestException):
+        return "service"
+    return None
+
+
+def failure_line(kind: str, error: BaseException, state: str) -> str:
+    """One console line for a service failure: what went wrong, then where the run stands.
+
+    Parameters
+    ----------
+    kind : str
+        Output of :func:`service_failure`.
+    error : BaseException
+        The exception; only its class name is used, for an error of kind ``"service"``.
+    state : str
+        What was or was not submitted, and what to do next.
+
+    Returns
+    -------
+    str
+        A single line without the library's message, the token or the instance.
+    """
+    what = FAILURE_MESSAGES.get(kind, f"IBM Quantum returned an error ({type(error).__name__})")
+    return f"{what}; {state}"
+
+
+def _stop_on_service_failure(error: Exception, state: str, *, connecting: bool = False) -> None:
+    """Turn a client failure into a one-line stop; re-raise anything else unchanged."""
+    kind = service_failure(error, connecting=connecting)
+    if kind is None:
+        raise error
+    raise SystemExit(failure_line(kind, error, state)) from None
+
+
 def _runtime_module(runtime: ModuleType | None) -> ModuleType:
     """Return ``qiskit_ibm_runtime``, or the stand-in a test passes (same class names)."""
     if runtime is not None:
@@ -186,15 +287,19 @@ def get_service(runtime: ModuleType | None = None) -> QiskitRuntimeService:
     Raises
     ------
     SystemExit
-        If IBM_QUANTUM_TOKEN or IBM_QUANTUM_INSTANCE is missing. The check comes before the
-        service is created, so no request is made.
+        If IBM_QUANTUM_TOKEN or IBM_QUANTUM_INSTANCE is missing (checked before the service is
+        created, so no request is made), or if the service rejects them or cannot be reached
+        (one line, see :func:`service_failure`).
     """
     missing = [name for name in ("IBM_QUANTUM_TOKEN", "IBM_QUANTUM_INSTANCE") if not os.environ.get(name)]
     if missing:
         raise SystemExit(f"set {' and '.join(missing)} in the environment (see .env.example)")
-    return _runtime_module(runtime).QiskitRuntimeService(
-        channel=CHANNEL, token=os.environ["IBM_QUANTUM_TOKEN"], instance=os.environ["IBM_QUANTUM_INSTANCE"]
-    )
+    try:
+        return _runtime_module(runtime).QiskitRuntimeService(
+            channel=CHANNEL, token=os.environ["IBM_QUANTUM_TOKEN"], instance=os.environ["IBM_QUANTUM_INSTANCE"]
+        )
+    except Exception as error:  # noqa: BLE001 - classified below; anything else is re-raised
+        _stop_on_service_failure(error, NOTHING_SUBMITTED, connecting=True)
 
 
 def choose_hardware_backend(service, requested: str | None = None):
@@ -212,10 +317,32 @@ def choose_hardware_backend(service, requested: str | None = None):
     tuple
         ``(backend, summaries)``: the chosen backend and the calibration summary of each
         candidate (backend names and error medians only).
+
+    Raises
+    ------
+    SystemExit
+        In one line, before anything is submitted, if a device cannot be used (retired, paused
+        or outside the instance) or the service fails. The run stops rather than dropping the
+        device, because the pre-registered rule compares all three; ``--backend`` is the
+        deliberate way to choose among the devices that remain.
     """
+    from qiskit.providers.exceptions import QiskitBackendNotFoundError
+
     names = [requested] if requested else list(HARDWARE_BACKENDS)
-    backends = {name: service.backend(name) for name in names}
-    summaries = {name: qaoa.calibration_summary(b) for name, b in backends.items()}
+    backends, summaries = {}, {}
+    for name in names:
+        try:
+            backends[name] = service.backend(name)
+            summaries[name] = qaoa.calibration_summary(backends[name])
+        except QiskitBackendNotFoundError:
+            others = " or ".join(n for n in HARDWARE_BACKENDS if n != name)
+            raise SystemExit(
+                f"device {name} is not available to this account now (retired, paused or outside the instance): "
+                f"check it on the IBM Quantum platform, or choose another with --backend ({others}); "
+                f"{NOTHING_SUBMITTED}"
+            ) from None
+        except Exception as error:  # noqa: BLE001 - classified below; anything else is re-raised
+            _stop_on_service_failure(error, NOTHING_SUBMITTED)
     return backends[qaoa.choose_fake_backend(summaries)], summaries
 
 
@@ -539,7 +666,19 @@ def _run(args: argparse.Namespace, runtime: ModuleType | None, saved: dict[str, 
     jobs, job_ids = {}, {}
     for setting in MITIGATION_SETTINGS:
         sampler = _sampler(backend, setting, args.shots, mode == "simulate", runtime)
-        jobs[setting] = sampler.run([c["circuit"] for c in circuits])
+        try:
+            jobs[setting] = sampler.run([c["circuit"] for c in circuits])
+        except Exception as error:  # noqa: BLE001 - classified below; anything else is re-raised
+            # The request may have reached the service before the connection failed, so the
+            # workloads page is the place to check before anything is sent again.
+            ids = ", ".join(f"{s} = {i}" for s, i in saved.items())
+            _stop_on_service_failure(
+                error,
+                f"job IDs saved in {JOBS_PATH.name} ({ids}): check them with --retrieve and the workloads page "
+                "before sending again"
+                if saved
+                else "check the IBM Quantum workloads page before sending again: the request may have reached it",
+            )
         job_ids[setting] = jobs[setting].job_id()
         if mode == "hardware":  # saved after every submission: a later failure cannot lose this ID
             save_job_record(
@@ -616,6 +755,8 @@ def _wait_for_result(setting: str, job, hint: str = "") -> list:
         # Ctrl-C during a long queue: a traceback would print local paths on screen. The IDs are
         # already saved on hardware, so the wait can be resumed with --retrieve.
         raise SystemExit(f"stopped waiting for job {job.job_id()} ({setting})" + hint) from None
+    except Exception as error:  # noqa: BLE001 - classified below; anything else is re-raised
+        _stop_on_service_failure(error, f"job {job.job_id()} ({setting}) was sent" + hint)
 
 
 def _fetch_finished(service, setting: str, job_id: str) -> list:
@@ -644,16 +785,19 @@ def _fetch_finished(service, setting: str, job_id: str) -> list:
     """
     from qiskit_ibm_runtime.exceptions import RuntimeJobNotFound
 
+    untouched = f"the saved job IDs in {JOBS_PATH.name} are untouched: run --retrieve again"
     try:
         job = service.job(job_id)
+        status = job.status()
+        if status in FINAL_JOB_STATES and status != "DONE":
+            raise SystemExit(_ended_message(setting, job))
+        if status != "DONE":
+            raise SystemExit(f"job {job_id} ({setting}) is still {status}: run --retrieve again later")
+        return list(job.result())
     except RuntimeJobNotFound:
         raise SystemExit(f"job {job_id} ({setting}) was not found by the service: check {JOBS_PATH.name}") from None
-    status = job.status()
-    if status in FINAL_JOB_STATES and status != "DONE":
-        raise SystemExit(_ended_message(setting, job))
-    if status != "DONE":
-        raise SystemExit(f"job {job_id} ({setting}) is still {status}: run --retrieve again later")
-    return list(job.result())
+    except Exception as error:  # noqa: BLE001 - classified below; anything else is re-raised
+        _stop_on_service_failure(error, untouched)
 
 
 def _retrieve(service, output: Path) -> int:
