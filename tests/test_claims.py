@@ -209,3 +209,29 @@ def test_claims_states_the_required_number(facts, name):
 )
 def test_claims_keeps_the_mandatory_statements(phrase):
     assert phrase in CLAIMS.read_text(encoding="utf-8")
+
+
+def test_forecast_facts_follow_the_model_the_pipeline_chose(monkeypatch):
+    metrics = _json("forecast_metrics")
+    chosen = metrics["chosen_model"]
+    assert claims.facts()["mae_chosen"] == f"{claims.num(metrics['test_metrics'][chosen]['mae_days'])} days"
+    # If the pipeline had chosen the other model, the facts would follow it, not a list position.
+    swapped = {
+        **metrics,
+        "chosen_model": next(m for m in metrics["test_metrics"] if m not in (chosen, "registered_lead_time")),
+    }
+    real_read = claims._read
+    monkeypatch.setattr(claims, "_read", lambda name: swapped if name == "forecast_metrics" else real_read(name))
+    other = swapped["chosen_model"]
+    assert claims.facts()["ba_chosen"] == claims.num(metrics["test_metrics"][other]["balanced_accuracy_late"])
+
+
+def test_quota_use_is_also_given_in_seconds(facts):
+    usage = _json("hardware_usage")
+    assert facts["hw_used_s"] == f"{usage['used_ru'] * usage['seconds_per_ru']:.0f} s"
+
+
+def test_uniform_draw_among_the_plans_that_fit_is_a_stricter_baseline(facts):
+    n_fitting = demo.load_plan()["plans"]["random"]["n_fitting"]
+    assert facts["showcase_feasible_uniform"] == claims.pct(1 / n_fitting, 2)
+    assert 1 / n_fitting > qaoa.UNIFORM_P_OPTIMUM

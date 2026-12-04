@@ -290,7 +290,10 @@ def facts(lang: str = "en") -> dict[str, str]:
     def n(x: float, d: int = 2) -> str:
         return num(x, d, lang)
 
-    metrics = _read("forecast_metrics")["test_metrics"]
+    forecast_result = _read("forecast_metrics")
+    metrics = forecast_result["test_metrics"]
+    chosen = forecast_result["chosen_model"]  # chosen on validation, as the pipeline recorded it
+    linear = next(m for m in forecast.MODEL_NAMES if m != chosen)
     rules = _read("order_book_batch")["rules"]
     ideal = _read("qaoa_ideal")
     ideal_p1 = ideal["summary_by_p"][str(ideal["chosen_p"])]
@@ -336,11 +339,11 @@ def facts(lang: str = "en") -> dict[str, str]:
         "p_chosen": f"p = {ideal['chosen_p']}",
         "shots": f"{num(hw['shots'], 0, lang)} shots",
         # Forecast (test split).
-        "mae_chosen": f"{n(metrics[forecast.MODEL_NAMES[1]]['mae_days'])} {'dia' if pt else 'days'}",
-        "mae_linear": f"{n(metrics[forecast.MODEL_NAMES[0]]['mae_days'])} {'dia' if pt else 'days'}",
+        "mae_chosen": f"{n(metrics[chosen]['mae_days'])} {'dia' if pt else 'days'}",
+        "mae_linear": f"{n(metrics[linear]['mae_days'])} {'dia' if pt else 'days'}",
         "mae_registered": f"{n(metrics[forecast.REFERENCE]['mae_days'])} {'dia' if pt else 'days'}",
         "mae_success_ratio": pct(forecast.SUCCESS_MAE_RATIO, 0, lang),
-        "ba_chosen": n(metrics[forecast.MODEL_NAMES[1]]["balanced_accuracy_late"]),
+        "ba_chosen": n(metrics[chosen]["balanced_accuracy_late"]),
         "ba_registered": n(metrics[forecast.REFERENCE]["balanced_accuracy_late"]),
         # Planning rules on the batch.
         "greedy_hit_rate": pct(1 - rules["greedy_value_per_block"]["miss_rate"], 1, lang),
@@ -388,9 +391,12 @@ def facts(lang: str = "en") -> dict[str, str]:
         "hw_two_qubit_gates": " / ".join(f"{g} CZ" for g in hw["two_qubit_gates"]),
         "hw_depth_range": f"{lo}{' a ' if pt else ' to '}{hi}",
         "hw_used_ru": f"{n(usage['used_ru'])} RU",
+        "hw_used_s": f"{num(usage['used_ru'] * usage['seconds_per_ru'], 0, lang)} s",
         "hw_estimate_s": f"{n(usage['estimated_quantum_seconds'], 1)} s",
         # Exploratory, after the verdicts.
         "showcase_random_loss": n(show["random_loss"]),
+        # A stricter chance baseline: a uniform draw among the plans that fit, on the showcase.
+        "showcase_feasible_uniform": p(1 / plan["plans"]["random"]["n_fitting"], 2),
         "hw_showcase_decision_loss": n(show["runs"]["none"]["decision_loss"]),
         "hw_none_showcase_counts": f"{show['runs']['none']['decision_counts'][0]}"
         f"{' contra ' if pt else ' against '}{show['runs']['none']['decision_counts'][1]}",

@@ -75,6 +75,10 @@ FAILURE_MESSAGES = {
         "set it to the name or CRN of one of your IBM Quantum instances"
     ),
     "network": "could not reach IBM Quantum (network error): check the connection and run again",
+    "permission": (
+        "IBM Quantum refused the request (not authorized): check the instance's access to the device, its plan and "
+        "its quota on the IBM Quantum platform"
+    ),
 }
 NOTHING_SUBMITTED = "nothing was submitted"
 
@@ -198,9 +202,9 @@ def service_failure(error: BaseException, *, connecting: bool = False) -> str | 
     Returns
     -------
     str or None
-        ``"network"``, ``"credentials"``, ``"instance"``, ``"service"`` (any other error of the
-        client), or None for an error that does not come from the client (a bug in this script,
-        which must keep its traceback).
+        ``"network"``, ``"credentials"``, ``"instance"``, ``"permission"`` (a refusal after the
+        key was accepted), ``"service"`` (any other error of the client), or None for an error
+        that does not come from the client (a bug in this script, which must keep its traceback).
 
     Notes
     -----
@@ -220,13 +224,17 @@ def service_failure(error: BaseException, *, connecting: bool = False) -> str | 
         return "network"
     if isinstance(error, CloudResourceNameResolutionError) or (connecting and isinstance(error, IBMInputValueError)):
         return "instance"
-    if isinstance(error, AccountsError | IBMNotAuthorizedError):
+    if isinstance(error, AccountsError):
         return "credentials"
-    # IBM Cloud IAM answers 400 "Provided API key could not be found." for an unknown key.
-    if isinstance(error, ApiException) and error.status_code in (400, 401, 403):
-        return "credentials"
-    if isinstance(error, RequestsApiError) and error.status_code in (401, 403):
-        return "credentials"
+    # IBM Cloud IAM answers 400 "Provided API key could not be found." for an unknown key. Once
+    # the service has accepted the key, a 401 or 403 is about access to a device, plan or quota.
+    refused = (
+        isinstance(error, IBMNotAuthorizedError)
+        or (isinstance(error, ApiException) and error.status_code in (400, 401, 403))
+        or (isinstance(error, RequestsApiError) and error.status_code in (401, 403))
+    )
+    if refused:
+        return "credentials" if connecting else "permission"
     if isinstance(error, IBMError | ApiException | requests.exceptions.RequestException):
         return "service"
     return None
@@ -270,7 +278,11 @@ def _runtime_module(runtime: ModuleType | None) -> ModuleType:
     return qiskit_ibm_runtime
 
 
-def get_service(runtime: ModuleType | None = None) -> QiskitRuntimeService:
+def _record_untouched() -> str:
+    return f"the saved job IDs in {JOBS_PATH.name} are untouched: run --retrieve again"
+
+
+def get_service(runtime: ModuleType | None = None, state: str = NOTHING_SUBMITTED) -> QiskitRuntimeService:
     """Connect to IBM Quantum with credentials from the environment only.
 
     Parameters
@@ -278,6 +290,9 @@ def get_service(runtime: ModuleType | None = None) -> QiskitRuntimeService:
     runtime : module, optional
         Provider of ``QiskitRuntimeService`` (default: ``qiskit_ibm_runtime``). Tests pass an
         offline stand-in; in production nothing is passed.
+    state : str, optional
+        Where the run stands, appended to a one-line stop if the service cannot be created
+        (default: nothing was submitted; ``--retrieve`` says the saved IDs are untouched).
 
     Returns
     -------
@@ -299,7 +314,7 @@ def get_service(runtime: ModuleType | None = None) -> QiskitRuntimeService:
             channel=CHANNEL, token=os.environ["IBM_QUANTUM_TOKEN"], instance=os.environ["IBM_QUANTUM_INSTANCE"]
         )
     except Exception as error:  # noqa: BLE001 - classified below; anything else is re-raised
-        _stop_on_service_failure(error, NOTHING_SUBMITTED, connecting=True)
+        _stop_on_service_failure(error, state, connecting=True)
 
 
 def choose_hardware_backend(service, requested: str | None = None):
@@ -643,7 +658,7 @@ def _run(args: argparse.Namespace, runtime: ModuleType | None, saved: dict[str, 
         summaries = {SIMULATED_BACKEND: qaoa.calibration_summary(backend)}
         mode, output = "simulate", args.output or SIMULATED_PATH
     else:
-        service = get_service(runtime)
+        service = get_service(runtime, _record_untouched() if args.retrieve else NOTHING_SUBMITTED)
         if args.retrieve:
             return _retrieve(service, args.output or HARDWARE_PATH)
         backend, summaries = choose_hardware_backend(service, args.backend)
@@ -785,7 +800,7 @@ def _fetch_finished(service, setting: str, job_id: str) -> list:
     """
     from qiskit_ibm_runtime.exceptions import RuntimeJobNotFound
 
-    untouched = f"the saved job IDs in {JOBS_PATH.name} are untouched: run --retrieve again"
+    untouched = _record_untouched()
     try:
         job = service.job(job_id)
         status = job.status()

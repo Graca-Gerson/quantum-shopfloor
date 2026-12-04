@@ -51,3 +51,24 @@ def test_every_notebook_has_a_colab_button_in_each_readme(readme):
     text = (ROOT / readme).read_text(encoding="utf-8")
     linked = set(re.findall(re.escape(COLAB) + r"([\w.]+\.ipynb)", text))
     assert linked == {p.name for p in NOTEBOOKS}
+
+
+@pytest.mark.parametrize("path", NOTEBOOKS, ids=lambda p: p.name)
+@pytest.mark.parametrize("cloned", [False, True], ids=["first-run", "after-restart"])
+def test_colab_setup_can_run_again_after_a_restart(path, cloned, monkeypatch):
+    # After "Restart session" Colab returns to /content with the clone still there: running the
+    # cell again must not clone into the existing folder (git would fail) nor nest a second copy.
+    import sys
+    import types
+
+    _, source = _colab_cell(nbformat.read(path, as_version=4))
+    commands, folders = [], []
+    monkeypatch.setitem(sys.modules, "google.colab", types.ModuleType("google.colab"))
+    monkeypatch.setattr(subprocess, "run", lambda args, **kwargs: commands.append(args[:3]))
+    monkeypatch.setattr(os.path, "isdir", lambda folder: cloned)
+    monkeypatch.setattr(os, "chdir", folders.append)
+    exec(compile(source, path.name, "exec"), {})
+    clones = [c for c in commands if c[:2] == ["git", "clone"]]
+    assert len(clones) == (0 if cloned else 1)
+    assert any("pip" in c for c in commands)  # installs (a no-op when already satisfied)
+    assert folders == ["/content/quantum-shopfloor"]

@@ -9,6 +9,10 @@
 
 A fictional factory, synthetic data and a real planning question: **which open orders should get today's few overtime hours, so that late deliveries cost as little as possible?** Classical AI forecasts the lead time and the risk of delay; a quantum algorithm (QAOA) tries to choose where the overtime goes. The answer is honest: the forecast works, and QAOA, on an ideal simulator, on a noisy simulator and on a real IBM quantum computer, does not decide better than chance at this size. Every success criterion was written down before the experiment it judges.
 
+- **Built:** a lead-time forecast with classical machine learning, the overtime decision written as a QUBO and an Ising Hamiltonian on 11 qubits, QAOA on an ideal simulator, a noisy simulator and the real ibm_kingston, and a vertical demo.
+- **Measured:** the forecast cuts the error from 1.63 days to 1.01 days. QAOA puts no more probability on the best plan than a uniform draw, in all three layers, A simple greedy rule finds the best plan in 88.5 % of the 200 books, where "earliest due date first" misses it in 85.5 %.
+- **Learned:** why QAOA fails here, measured: it learns to respect the overtime limit, not to find valuable plans, and on hardware one layer already costs 194 CZ gates.
+
 > **Fictional factory.** "Example Factory", its orders, products and customers are invented. No real company or data is used anywhere in this repository.
 
 ## The question
@@ -42,23 +46,26 @@ Caveat: the author wrote the rule that generates this data. The model may be lea
 
 ### Quantum doesn't decide yet
 
-The metric is probability concentration: how much of the measured probability falls on the best allocation, P(optimum), against 0.781 % for a uniform draw.
+In plain words: in every layer, QAOA put no more probability on the best plan than a uniform draw would.
+
+The metric is probability concentration: how much of the measured probability falls on the best allocation, P(optimum), against 0.781 % for a uniform draw over the allocations of 7 orders. P(feasible) is the probability of an allocation that fits the overtime. A "book" is one day's set of open orders. The verdicts follow the criteria written before each run.
 
 | Layer | Books | Median P(optimum) | Median P(feasible) | Decision = optimum | Pre-registered verdict |
 |---|---|---|---|---|---|
 | Uniform draw | 20 books | 0.781 % | 0.59 | — | — |
 | Ideal simulator, p = 1 | 20 books | 0.783 % | 0.88 | 0 of 20 | partial success (indistinguishable from chance) |
+| Ideal simulator, same books | 6 books | 0.625 % | 0.902 | — | — |
 | Noisy simulator (FakeKingston) | 6 books | 0.659 % | 0.882 | 0 of 6 | failure |
 | **ibm_kingston, without mitigation** | 6 books | **0.525 %** | 0.886 | 0 of 6 | **failure** |
 | ibm_kingston, dynamical decoupling + twirling | 6 books | 0.757 % | 0.839 | 0 of 6 | failure |
 
-On the same 6 books, the ideal simulator gives 0.625 % and a uniform draw has a P(feasible) of 0.633.
+The hardware runs on the 6 books of the noisy layer, not on the 20 books of the ideal layer. On those 6 books a uniform draw has a P(feasible) of 0.633, and the ideal simulator is already below chance (0.625 %): the hardware "failure" is inherited from the ideal distribution. On a distribution this close to uniform, P(optimum) cannot show how much the hardware noise costs; the gate count below is the hardware lesson.
 
-**Real run:** ibm_kingston, chosen by the pre-registered rule (lowest median CZ error of the day), on 2026-12-04, 4,096 shots per circuit, two jobs: `dc9cm206hquc73a5pkvg` (without mitigation) and `dc9cm3247qes73bjbvd0` (with dynamical decoupling and Pauli twirling). They used 0.29 RU of quantum time, against a conservative estimate of 113.8 s. Counts, circuits and metrics are in [results/hardware_run.json](results/hardware_run.json).
+**Real run:** ibm_kingston, chosen by the pre-registered rule (lowest median CZ error of the day), on 2026-12-04, 4,096 shots per circuit, two jobs: `dc9cm206hquc73a5pkvg` (without mitigation) and `dc9cm3247qes73bjbvd0` (with dynamical decoupling and Pauli twirling). The circuits use the angles found on the ideal simulator, as planned; they were not optimized again on hardware. The two jobs used 0.29 RU (about 17 s of quantum time; RU is IBM's unit of quota), against a conservative estimate of 113.8 s. Counts, circuits and metrics are in [results/hardware_run.json](results/hardware_run.json).
 
 Three lessons, all measured:
 
-- **QAOA learns the rule, not the quality.** P(feasible) rises well above chance (0.88 against 0.59), while P(optimum) stays at chance level. It gets there by asking for fewer overtime blocks (5.71 against 7.75 for chance), and its decision never uses more than 4 of 8 blocks.
+- **QAOA learns the rule, not the quality.** On the ideal simulator, P(feasible) rises well above chance (0.88 against 0.59), while P(optimum) stays at chance level. It gets there by asking for fewer overtime blocks (5.71 against 7.75 for chance), and its decision never uses more than 4 of 8 blocks. On hardware P(feasible) is also high (0.886, or 0.839 with twirling), but it is not evidence of the same lesson: readout errors and relaxation push measured qubits toward the "not selected" state, that is, toward fewer orders with overtime, which fit more easily. Twirling evens out the readout bias, so 0.839 is the more conservative figure.
 - **The cost on hardware.** The penalty that enforces the overtime limit couples every qubit with every other. On a chip where each qubit talks only to its neighbours, a single QAOA layer (p = 1) becomes 194 CZ gates and a depth of 300 to 306, as the noisy simulator predicted.
 - **A simple greedy rule wins today.** Value per overtime block finds the optimum in 88.5 % of the 200 books (mean gap 0.6 %), while "earliest due date first", the rule a planner often uses, misses it in 85.5 % (mean gap 29.5 %). A brute-force search solves this size instantly.
 
@@ -103,7 +110,7 @@ On Windows, create the environment with `py -m venv .venv` after installing Pyth
 python -m pytest -q
 ```
 
-**Open the notebooks.** `jupyter` is not in the requirements; the runner below executes both notebooks and saves their outputs. They can also be read on GitHub as they are, or opened on Colab with the buttons at the top.
+**Open the notebooks.** `jupyter` is not in the requirements; the runner below executes both notebooks and saves their outputs into the notebook files (so `git status` will show them as changed). They can also be read on GitHub as they are, or opened on Colab with the buttons at the top.
 
 ```bash
 python scripts/run_notebooks.py
@@ -129,29 +136,30 @@ python scripts/make_management_figures.py
 python scripts/run_ibm.py --simulate
 ```
 
-**Optional: run on real IBM hardware.** It needs **your own** IBM Quantum account and uses its quota. Credentials are read only from the environment variables `IBM_QUANTUM_TOKEN` and `IBM_QUANTUM_INSTANCE` (names in [.env.example](.env.example)); never type them on the command line or commit them. In bash, read them without showing them on screen:
+**Optional: run on real IBM hardware.** It needs **your own** IBM Quantum account and uses its quota. Credentials are read only from the environment variables `IBM_QUANTUM_TOKEN` and `IBM_QUANTUM_INSTANCE` (names in [.env.example](.env.example)); never type them on the command line or commit them. This repository already holds the author's run in `results/hardware_jobs.json`, so a new run needs `--overwrite-jobs` (without it the script stops before sending anything); `git checkout results/` brings the author's files back afterwards. In bash or zsh (the macOS default), read the credentials without showing them on screen, then run:
 
 ```bash
-read -rsp "token: " IBM_QUANTUM_TOKEN && export IBM_QUANTUM_TOKEN && echo
-read -rsp "instance: " IBM_QUANTUM_INSTANCE && export IBM_QUANTUM_INSTANCE && echo
-python scripts/run_ibm.py
+printf 'token: ' && read -rs IBM_QUANTUM_TOKEN && export IBM_QUANTUM_TOKEN && echo
+printf 'instance: ' && read -rs IBM_QUANTUM_INSTANCE && export IBM_QUANTUM_INSTANCE && echo
+python scripts/run_ibm.py --overwrite-jobs
 ```
 
-The script picks the device by the pre-registered rule, prints an estimate of the quantum time and waits for you to type `yes`. Each job ID is saved as soon as the job is sent, so `python scripts/run_ibm.py --retrieve` can fetch the result later. This repository already holds the author's run in `results/hardware_jobs.json`, and the script refuses to replace it unless you pass `--overwrite-jobs`; `git checkout results/` brings the author's files back.
+In PowerShell, use `$env:IBM_QUANTUM_TOKEN = Read-Host "token" -MaskInput` and the same for `IBM_QUANTUM_INSTANCE`.
+
+The script picks the device by the pre-registered rule, prints an estimate of the quantum time and waits for you to type `yes`. Each job ID is saved as soon as the job is sent, so `python scripts/run_ibm.py --retrieve` can fetch the result later.
 
 ## How this project was managed
 
 An individual project, planned and tracked like a small delivery, with review at the critical steps. All documents are in [docs/management/](docs/management/), generated from one source, [tasks.csv](docs/management/tasks.csv), whose consistency the CI checks:
 
 - [Schedule](docs/management/schedule.md): Gantt with baseline, re-plans and status.
-- [GUT matrix](docs/management/gut_matrix.md): project risks ranked by gravity, urgency and tendency.
+- [GUT matrix](docs/management/gut_matrix.md) ([figure](docs/management/figures/gut_matrix.png)): project risks ranked by gravity, urgency and tendency.
 - [Ishikawa](docs/management/ishikawa.md): causes of late orders, and which ones the project models.
 - [Macro process](docs/management/macro_process.md): the project's process and the business AS IS / TO BE.
 - [RACI](docs/management/raci.md): roles in each activity.
 
 Quality: pre-registered criteria, tests run by CI on Ubuntu and Windows (macOS on demand), mutation tests of the formulation (17 of 17 caught), the quality gates in [docs/quality_gates.md](docs/quality_gates.md) and the decision-to-evidence map in [docs/traceability.md](docs/traceability.md).
 
-![GUT matrix](docs/management/figures/gut_matrix.png)
 
 ## Credits
 

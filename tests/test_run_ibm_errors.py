@@ -82,13 +82,33 @@ CREDENTIAL_ERRORS = [
 
 
 @pytest.mark.parametrize("error", CREDENTIAL_ERRORS, ids=lambda e: type(e).__name__)
-@pytest.mark.parametrize("argv", [SUBMIT, ["--retrieve"]], ids=["submit", "retrieve"])
-def test_rejected_credentials_stop_in_one_line(run_ibm, env, error, argv):
+def test_rejected_credentials_stop_in_one_line(run_ibm, env, error):
     fake = FakeRuntime(connect_error=error)
-    message = _stop(run_ibm, argv, fake)
+    message = _stop(run_ibm, SUBMIT, fake)
     assert "IBM_QUANTUM_TOKEN" in message and "API key" in message
     assert "nothing was submitted" in message
     assert fake.submissions == []
+
+
+@pytest.mark.parametrize("error", CREDENTIAL_ERRORS, ids=lambda e: type(e).__name__)
+def test_rejected_credentials_on_retrieve_say_the_record_is_untouched(run_ibm, env, error):
+    run_ibm.save_job_record(run_ibm.JOBS_PATH, "hardware", "ibm_kingston", SHOTS, {"none": "fakejob00"}, [1])
+    before = run_ibm.JOBS_PATH.read_bytes()
+    message = _stop(run_ibm, ["--retrieve"], FakeRuntime(connect_error=error))
+    assert "IBM_QUANTUM_TOKEN" in message and "untouched" in message
+    assert "submitted" not in message
+    assert run_ibm.JOBS_PATH.read_bytes() == before
+
+
+@pytest.mark.parametrize(
+    "error", [IBMNotAuthorizedError("403 Forbidden"), RequestsApiError("Forbidden", 403)], ids=["sdk", "http"]
+)
+def test_a_refusal_after_connecting_is_not_blamed_on_the_token(run_ibm, env, error):
+    # Once the service accepted the key, a 401/403 is about access to the device, plan or quota.
+    fake = FakeRuntime(run_errors={0: error})
+    message = _stop(run_ibm, SUBMIT, fake)
+    assert "not authorized" in message and "quota" in message
+    assert "IBM_QUANTUM_TOKEN" not in message
 
 
 INSTANCE_ERRORS = [
