@@ -119,3 +119,16 @@ def test_the_readme_avoids_overclaims(readme, phrase):
         assert word not in re.sub(allowed, "", text).lower(), lang
         return
     assert phrase not in text.lower(), (lang, phrase)
+
+
+# A sentence glued to the previous one by a comma: ", A simple rule ..." instead of ". A simple rule ...".
+SENTENCE_AFTER_COMMA = {
+    "en": re.compile(r", (?:A|An|The|It|This|That|These|On|In|Each|Every) [a-z]"),
+    "pt": re.compile(r", (?:Um|Uma|O|A|Os|As|Isso|Cada|Na|Nas|No|Nos) [a-zà-ú]"),
+}
+
+
+@pytest.mark.parametrize(("readme", "lang"), [("README.md", "pt"), ("README.en.md", "en")])
+def test_no_sentence_starts_after_a_comma(readme, lang):
+    text = (ROOT / readme).read_text(encoding="utf-8")
+    assert SENTENCE_AFTER_COMMA[lang].findall(text) == []

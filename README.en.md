@@ -10,7 +10,7 @@
 A fictional factory, synthetic data and a real planning question: **which open orders should get today's few overtime hours, so that late deliveries cost as little as possible?** Classical AI forecasts the lead time and the risk of delay; a quantum algorithm (QAOA) tries to choose where the overtime goes. The answer is honest: the forecast works, and QAOA, on an ideal simulator, on a noisy simulator and on a real IBM quantum computer, does not decide better than chance at this size. Every success criterion was written down before the experiment it judges.
 
 - **Built:** a lead-time forecast with classical machine learning, the overtime decision written as a QUBO and an Ising Hamiltonian on 11 qubits, QAOA on an ideal simulator, a noisy simulator and the real ibm_kingston, and a vertical demo.
-- **Measured:** the forecast cuts the error from 1.63 days to 1.01 days. QAOA puts no more probability on the best plan than a uniform draw, in all three layers, A simple greedy rule finds the best plan in 88.5 % of the 200 books, where "earliest due date first" misses it in 85.5 %.
+- **Measured:** the forecast cuts the error from 1.63 days to 1.01 days. QAOA puts no more probability on the best plan than a uniform draw, in all three layers. A simple greedy rule finds the best plan in 88.5 % of the 200 books, where "earliest due date first" misses it in 85.5 %.
 - **Learned:** why QAOA fails here, measured: it learns to respect the overtime limit, not to find valuable plans, and on hardware one layer already costs 194 CZ gates.
 
 > **Fictional factory.** "Example Factory", its orders, products and customers are invented. No real company or data is used anywhere in this repository.
