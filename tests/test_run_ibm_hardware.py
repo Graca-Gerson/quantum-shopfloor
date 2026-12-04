@@ -549,3 +549,30 @@ def test_ctrl_c_between_the_two_submissions_keeps_the_first_id(run_ibm, credenti
     record = json.loads(run_ibm.JOBS_PATH.read_text(encoding="utf-8"))
     assert list(record["jobs"]) == [next(iter(run_ibm.MITIGATION_SETTINGS))]
     assert len(fake.submissions) == 1
+
+
+# --- (e) every file the script writes keeps to the allowed fields -----------------------------
+
+
+def test_record_and_reports_written_by_the_script_keep_to_the_allowed_fields(
+    run_ibm, submitted, monkeypatch, tmp_path
+) -> None:
+    from tests import hardware_allowlist as allow
+
+    record = json.loads(submitted["jobs"].read_text(encoding="utf-8"))
+    report = json.loads(submitted["report"].read_text(encoding="utf-8"))
+    assert allow.unexpected(record, allow.JOB_RECORD) == set()
+    assert allow.unexpected(report, allow.REPORT) == set()
+    # The report rebuilt by --retrieve, too.
+    monkeypatch.setenv("IBM_QUANTUM_TOKEN", DUMMY_CREDENTIAL)
+    monkeypatch.setenv("IBM_QUANTUM_INSTANCE", DUMMY_INSTANCE)
+    _redirect_outputs(monkeypatch, run_ibm, tmp_path)
+    monkeypatch.setattr(run_ibm, "JOBS_PATH", submitted["jobs"])
+    output = tmp_path / "retrieved.json"
+    status, _ = _run(
+        run_ibm,
+        ["--retrieve", "--output", str(output)],
+        FakeRuntime(jobs=copy.deepcopy(submitted["fake"].jobs)).module(),
+    )
+    assert status == 0
+    assert allow.unexpected(json.loads(output.read_text(encoding="utf-8")), allow.REPORT) == set()

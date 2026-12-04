@@ -201,7 +201,6 @@ def _check_level(record: Record, name: str, *, required: bool) -> None:
 # Gantt sections, in display order: S1 (build), S2 (real hardware), then the tasks outside a
 # coding session (publication), and the deliverables as milestones at the end.
 GANTT_SECTIONS = {"S1": "S1 build", "S2": "S2 real hardware", None: "Publication", "deliverable": "Deliverables"}
-GANTT_TITLE = "Plan as of 2026-12-02 (replanned)"
 
 # Each document and the generated blocks it carries, between ``<!-- generated:NAME -->`` markers.
 DOC_BLOCKS: dict[str, tuple[str, ...]] = {
@@ -241,7 +240,8 @@ def gantt_mermaid(records: list[Record]) -> str:
     ValueError
         If a title contains a colon, which Mermaid reads as the end of the task name.
     """
-    lines = ["```mermaid", "gantt", f"    title {GANTT_TITLE}", "    dateFormat YYYY-MM-DD", "    axisFormat %d/%m"]
+    title = f"Plan as of {plan_as_of().isoformat()} (replanned)"
+    lines = ["```mermaid", "gantt", f"    title {title}", "    dateFormat YYYY-MM-DD", "    axisFormat %d/%m"]
     shown = [r for r in records if r.kind in ("task", "deliverable")]
     for section in GANTT_SECTIONS.values():
         members = sorted((r for r in shown if _gantt_section(r) == section), key=lambda r: (r.planned_start, r.code))
@@ -338,10 +338,68 @@ def load_diagrams(path: Path = DIAGRAMS_PATH) -> dict:
     Returns
     -------
     dict
-        Tables ``ishikawa``, ``macro_process`` and ``raci`` as parsed by :mod:`tomllib`.
+        Tables ``plan``, ``ishikawa``, ``macro_process`` and ``raci`` as parsed by
+        :mod:`tomllib`, with every placeholder of a text (``{n_orders}``) filled from
+        :func:`diagram_values`.
+
+    Raises
+    ------
+    KeyError
+        If a text names a placeholder that :func:`diagram_values` does not define.
     """
     with path.open("rb") as f:
-        return tomllib.load(f)
+        content = tomllib.load(f)
+    values = diagram_values()
+
+    # Numbers in the diagrams are written as placeholders, so a change in the code changes the
+    # figures and tables at the next generation, and the drift tests catch a stale PNG.
+    def fill(node):
+        if isinstance(node, dict):
+            return {k: fill(v) for k, v in node.items()}
+        if isinstance(node, list):
+            return [fill(v) for v in node]
+        if isinstance(node, str):
+            return node.format_map(values)
+        return node
+
+    return fill(content)
+
+
+def diagram_values() -> dict[str, float | int]:
+    """Values the diagram texts may name as placeholders.
+
+    Returns
+    -------
+    dict
+        ``load_knee_pct`` (:data:`src.data.LOAD_KNEE_PCT`), ``block_hours``
+        (:data:`src.order_book.BLOCK_HOURS`), ``n_orders``
+        (:data:`src.order_book.N_ORDERS_IN_BOOK`) and ``n_qubits`` (:data:`src.qubo.N_QUBITS`).
+    """
+    from src import data, order_book, qubo
+
+    return {
+        "load_knee_pct": data.LOAD_KNEE_PCT,
+        "block_hours": order_book.BLOCK_HOURS,
+        "n_orders": order_book.N_ORDERS_IN_BOOK,
+        "n_qubits": qubo.N_QUBITS,
+    }
+
+
+def plan_as_of(path: Path = DIAGRAMS_PATH) -> dt.date:
+    """Day of the last re-plan and risk assessment.
+
+    Parameters
+    ----------
+    path : pathlib.Path, optional
+        TOML file; defaults to :data:`DIAGRAMS_PATH`.
+
+    Returns
+    -------
+    datetime.date
+        ``[plan] as_of``; the Gantt title and the note of the GUT figure show it.
+    """
+    with path.open("rb") as f:
+        return tomllib.load(f)["plan"]["as_of"]
 
 
 def validate_diagrams(diagrams: dict) -> None:

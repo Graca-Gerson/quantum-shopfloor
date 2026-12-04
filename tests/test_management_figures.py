@@ -66,6 +66,28 @@ def test_gut_bar_colour_marks_closed_risks_as_reference() -> None:
     assert make_management_figures.gut_colour("open") != make_figures.COLOR["reference"]
 
 
+def test_gut_label_names_every_status_except_open() -> None:
+    # A mitigated risk keeps the blue bar of a risk still tracked, so its label must say it is
+    # mitigated; otherwise the chart would show it as open.
+    from scripts import make_management_figures
+
+    row = {"rank": 3, "code": "R3", "title": "Some risk"}
+    assert make_management_figures.gut_label({**row, "status": "open"}) == "3. R3 · Some risk"
+    for status in ("mitigated", "closed"):
+        assert make_management_figures.gut_label({**row, "status": status}) == f"3. R3 · Some risk — {status}"
+
+
+def test_gut_subtitle_names_the_statuses_behind_each_colour() -> None:
+    from scripts import make_management_figures
+
+    statuses = set(management.STATUSES["risk"])
+    grey = make_management_figures.gut_colour("closed")
+    blue = {s for s in statuses if make_management_figures.gut_colour(s) != grey}
+    for status in statuses:
+        assert status in make_management_figures.GUT_SUBTITLE, status
+    assert blue == {"open", "mitigated"}
+
+
 def test_a_title_or_note_longer_than_one_line_is_refused() -> None:
     # The bands of every figure sit at fixed heights; a wrapped title or note would overlap them.
     from scripts import make_management_figures
@@ -74,3 +96,11 @@ def test_a_title_or_note_longer_than_one_line_is_refused() -> None:
         make_management_figures._figure("Short title", "Subtitle", "word " * 120)
     with pytest.raises(ValueError, match="one line"):
         make_management_figures._figure("word " * 40, "Subtitle", "Short note")
+
+
+def test_gut_note_dates_the_scores_with_the_last_assessment() -> None:
+    from scripts import make_management_figures
+
+    note = make_management_figures.gut_note()
+    assert management.plan_as_of().isoformat() in note
+    assert "2026-11-29" not in note

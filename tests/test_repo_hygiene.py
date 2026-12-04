@@ -97,3 +97,30 @@ def test_license_is_mit_with_author() -> None:
     text = (ROOT / "LICENSE").read_text(encoding="utf-8")
     assert text.startswith("MIT License")
     assert "Gerson Ferreira da Graca" in text
+
+
+def test_every_third_party_import_of_the_code_is_a_pinned_requirement() -> None:
+    # A module imported directly must be pinned directly, not reached through another package.
+    import ast
+    import sys
+    from importlib.metadata import packages_distributions
+
+    pinned = set()
+    for line in (ROOT / "requirements.txt").read_text(encoding="utf-8").splitlines():
+        if line.strip() and not line.startswith("#"):
+            pinned.add(line.split("==")[0].lower().replace("_", "-"))
+    distributions = packages_distributions()
+    missing = set()
+    for path in [*(ROOT / "src").glob("*.py"), *(ROOT / "scripts").glob("*.py"), *(ROOT / "app").glob("*.py")]:
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            names = [a.name for a in node.names] if isinstance(node, ast.Import) else []
+            if isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+                names = [node.module]
+            for name in names:
+                top = name.split(".")[0]
+                if top in sys.stdlib_module_names or top in ("src", "scripts", "app"):
+                    continue
+                dists = {d.lower().replace("_", "-") for d in distributions.get(top, [top])}
+                if not dists & pinned:
+                    missing.add(f"{path.name}: {top}")
+    assert missing == set()

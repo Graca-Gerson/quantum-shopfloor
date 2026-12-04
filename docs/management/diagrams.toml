@@ -1,6 +1,11 @@
 # Content of the management diagrams. Single source for the Markdown tables and the PNGs:
 # edit here, then run `python -m src.management` and `python scripts/make_management_figures.py`.
 # Everything describes the fictional "Example Factory"; no real company or data.
+# Numbers are placeholders such as {n_orders}, filled from the code by src.management.load_diagrams.
+
+# Day of the last re-plan and risk assessment: the Gantt title and the note of the GUT figure read it.
+[plan]
+as_of = 2026-12-04
 
 [ishikawa]
 effect = "Late orders and delay cost in the daily plan"
@@ -18,7 +23,7 @@ causes = [
 [[ishikawa.category]]
 name = "Machine"
 causes = [
-  { text = "Queues grow fast when the shop load passes about 70%", modeled = "yes" },
+  { text = "Queues grow fast when the shop load passes about {load_knee_pct:.0f}%", modeled = "yes" },
   { text = "Breakdowns and maintenance stops", modeled = "no" },
 ]
 
@@ -32,7 +37,7 @@ causes = [
 [[ishikawa.category]]
 name = "Manpower"
 causes = [
-  { text = "Overtime limited to a few 2-hour blocks per day", modeled = "yes" },
+  { text = "Overtime limited to a few {block_hours}-hour blocks per day", modeled = "yes" },
   { text = "Operator skills and absences", modeled = "no" },
 ]
 
@@ -66,11 +71,11 @@ output = "Forecast metrics on a temporal test split"
 
 [[macro_process.project]]
 step = "Build the daily order books"
-output = "Books of 7 orders, rule plans and the exact optimum"
+output = "Books of {n_orders} orders, rule plans and the exact optimum"
 
 [[macro_process.project]]
 step = "Formulate QUBO and Ising"
-output = "11-qubit problem checked by mutation tests"
+output = "{n_qubits}-qubit problem checked by mutation tests"
 
 [[macro_process.project]]
 step = "Run QAOA on the ideal and noisy simulators"

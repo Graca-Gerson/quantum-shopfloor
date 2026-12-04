@@ -7,6 +7,9 @@ matplotlib==3.11.2
 qiskit==2.6.2
 qiskit-aer==0.18.4
 qiskit-ibm-runtime==0.52.1
+# Imported by scripts/run_ibm.py to classify failures of the IBM Quantum service.
+ibm-cloud-sdk-core==3.28.2
+requests==2.34.2
 qiskit-optimization==0.7.0
 streamlit==1.67.0
 pytest==9.2.0
