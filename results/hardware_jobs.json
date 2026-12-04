@@ -1,0 +1,153 @@
+{
+  "backend": "ibm_kingston",
+  "backend_candidates": {
+    "ibm_fez": {
+      "backend_name": "ibm_fez",
+      "median_cz_error": 0.0024742889758919695,
+      "median_readout_error": 0.01171875,
+      "n_couplers": 352,
+      "num_qubits": 156
+    },
+    "ibm_kingston": {
+      "backend_name": "ibm_kingston",
+      "median_cz_error": 0.001914829780976804,
+      "median_readout_error": 0.01080322265625,
+      "n_couplers": 352,
+      "num_qubits": 156
+    },
+    "ibm_marrakesh": {
+      "backend_name": "ibm_marrakesh",
+      "median_cz_error": 0.0024229954278975063,
+      "median_readout_error": 0.01715087890625,
+      "n_couplers": 352,
+      "num_qubits": 156
+    }
+  },
+  "book_indices": [
+    1,
+    0,
+    2,
+    3,
+    4,
+    5
+  ],
+  "circuits": [
+    {
+      "depth": 300,
+      "index": 1,
+      "initial_layout": [
+        58,
+        71,
+        51,
+        69,
+        70,
+        78,
+        68,
+        89,
+        90,
+        88,
+        91
+      ],
+      "two_qubit_gates": 194
+    },
+    {
+      "depth": 306,
+      "index": 0,
+      "initial_layout": [
+        58,
+        71,
+        51,
+        69,
+        70,
+        78,
+        68,
+        89,
+        90,
+        88,
+        91
+      ],
+      "two_qubit_gates": 194
+    },
+    {
+      "depth": 305,
+      "index": 2,
+      "initial_layout": [
+        58,
+        71,
+        51,
+        69,
+        70,
+        78,
+        68,
+        89,
+        90,
+        88,
+        91
+      ],
+      "two_qubit_gates": 194
+    },
+    {
+      "depth": 301,
+      "index": 3,
+      "initial_layout": [
+        58,
+        71,
+        51,
+        69,
+        70,
+        78,
+        68,
+        89,
+        90,
+        88,
+        91
+      ],
+      "two_qubit_gates": 194
+    },
+    {
+      "depth": 306,
+      "index": 4,
+      "initial_layout": [
+        58,
+        71,
+        51,
+        69,
+        70,
+        78,
+        68,
+        89,
+        90,
+        88,
+        91
+      ],
+      "two_qubit_gates": 194
+    },
+    {
+      "depth": 306,
+      "index": 5,
+      "initial_layout": [
+        58,
+        71,
+        51,
+        69,
+        70,
+        78,
+        68,
+        89,
+        90,
+        88,
+        91
+      ],
+      "two_qubit_gates": 194
+    }
+  ],
+  "estimated_quantum_seconds": 113.8,
+  "jobs": {
+    "dd_twirling": "dc9cm3247qes73bjbvd0",
+    "none": "dc9cm206hquc73a5pkvg"
+  },
+  "mode": "hardware",
+  "p": 1,
+  "shots": 4096,
+  "submitted_utc": "2026-12-04T14:15:40Z"
+}
