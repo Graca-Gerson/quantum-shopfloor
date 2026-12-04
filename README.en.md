@@ -103,7 +103,7 @@ On Windows, create the environment with `py -m venv .venv` after installing Pyth
 python -m pytest -q
 ```
 
-**Open the notebooks.** `jupyter` is not in the requirements; the runner below executes both notebooks and saves their outputs (the second one takes a few minutes). They can also be read on GitHub as they are, or opened on Colab with the buttons at the top.
+**Open the notebooks.** `jupyter` is not in the requirements; the runner below executes both notebooks and saves their outputs. They can also be read on GitHub as they are, or opened on Colab with the buttons at the top.
 
 ```bash
 python scripts/run_notebooks.py
