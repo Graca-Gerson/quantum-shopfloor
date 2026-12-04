@@ -212,6 +212,12 @@ def ishikawa() -> Figure:
     return fig
 
 
+def gut_note() -> str:
+    """Note under the GUT figure, dated with the last assessment of the risks."""
+    as_of = management.plan_as_of().isoformat()
+    return f"Scores are the author's judgement as of {as_of}, recorded in docs/management/tasks.csv."
+
+
 def gut_matrix() -> Figure:
     """Risks ranked by GUT score, one bar each, with the three notes written at the tip."""
     rows = management.gut_rows(management.load_records())
@@ -219,7 +225,7 @@ def gut_matrix() -> Figure:
     fig = _figure(
         "GUT matrix: which project risk to act on first",
         GUT_SUBTITLE,
-        "Scores are the author's judgement on 2026-11-29, recorded in docs/management/tasks.csv.",
+        gut_note(),
     )
     ax = fig.add_axes((0.05, 0.13, 0.88, 0.66))
     ax.set_facecolor(SURFACE)

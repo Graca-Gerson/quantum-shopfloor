@@ -295,8 +295,21 @@ def test_gantt_sections_follow_the_session_order(records):
     assert s1 < text.index("    QS-13 ") < s2 < text.index("    QS-14 ")
 
 
-def test_gantt_title_says_the_plan_was_replanned(records):
-    assert "    title Plan as of 2026-12-04 (replanned)\n" in management.gantt_mermaid(records)
+def test_gantt_title_reads_the_date_of_the_last_replan(records):
+    # The date is data (diagrams.toml, [plan] as_of), not code: a re-plan edits one field.
+    as_of = management.plan_as_of()
+    assert f"    title Plan as of {as_of.isoformat()} (replanned)\n" in management.gantt_mermaid(records)
+    assert not hasattr(management, "GANTT_TITLE")
+
+
+def test_plan_date_is_not_after_any_open_work(records):
+    # Everything still open is planned to end on or after the day of the last re-plan; a date
+    # left behind by a re-plan would be caught here.
+    as_of = management.plan_as_of()
+    assert isinstance(as_of, dt.date)
+    for r in records:
+        if r.status in ("pending", "in_progress", "open"):
+            assert r.planned_end >= as_of, r.code
 
 
 def test_gantt_does_not_detail_the_screen_recording(records):
@@ -369,6 +382,35 @@ def test_replace_block_requires_the_markers():
 @pytest.fixture(scope="module")
 def diagrams() -> dict:
     return management.load_diagrams()
+
+
+def test_diagram_texts_take_their_numbers_from_the_code(diagrams):
+    from src import data, order_book, qubo
+
+    def texts(node):
+        if isinstance(node, dict):
+            for v in node.values():
+                yield from texts(v)
+        elif isinstance(node, list):
+            for v in node:
+                yield from texts(v)
+        elif isinstance(node, str):
+            yield node
+
+    every = "\n".join(texts(diagrams))
+    assert f"about {data.LOAD_KNEE_PCT:.0f}%" in every
+    assert f"{order_book.BLOCK_HOURS}-hour blocks" in every
+    assert f"Books of {order_book.N_ORDERS_IN_BOOK} orders" in every
+    assert f"{qubo.N_QUBITS}-qubit problem" in every
+    assert "{" not in every and "}" not in every
+
+
+def test_diagram_file_has_no_typed_number():
+    # Every number in a diagram text is a placeholder filled from the code (G2).
+    for line in management.DIAGRAMS_PATH.read_text(encoding="utf-8").splitlines():
+        if line.lstrip().startswith("#") or line.startswith("as_of"):
+            continue
+        assert not re.search(r"\d", re.sub(r"\{[a-z_]+(:[^}]*)?\}", "", line)), line
 
 
 def test_ishikawa_has_the_six_m_in_order(diagrams):

@@ -96,3 +96,11 @@ def test_a_title_or_note_longer_than_one_line_is_refused() -> None:
         make_management_figures._figure("Short title", "Subtitle", "word " * 120)
     with pytest.raises(ValueError, match="one line"):
         make_management_figures._figure("word " * 40, "Subtitle", "Short note")
+
+
+def test_gut_note_dates_the_scores_with_the_last_assessment() -> None:
+    from scripts import make_management_figures
+
+    note = make_management_figures.gut_note()
+    assert management.plan_as_of().isoformat() in note
+    assert "2026-11-29" not in note
