@@ -23,6 +23,8 @@ def _systems(event_name: str, private: bool, include_macos: bool | None = None) 
 
     The expression uses only ``==``, ``!=``, ``&&``, ``||``, ``!``, string and context literals,
     and ``fromJSON``; GitHub's ``a && b || c`` returns a value, as Python's ``and``/``or`` do.
+    The translation holds only while ``!`` prefixes a single context (``!github...``): GitHub reads
+    ``!a == b`` as ``(!a) == b`` and Python reads ``not a == b`` as ``not (a == b)``.
     """
     expr = _matrix_expression()
     expr = expr.replace("&&", " and ").replace("||", " or ")
@@ -31,7 +33,8 @@ def _systems(event_name: str, private: bool, include_macos: bool | None = None) 
     expr = expr.replace("github.event_name", repr(event_name))
     expr = expr.replace("github.event.repository.private", repr(private))
     expr = expr.replace("inputs.include_macos", repr(include_macos))
-    return eval(expr, {"json": json})  # noqa: S307 - the expression comes from this repository's workflow
+    # The expression comes from this repository's own workflow, with no builtins but json.
+    return eval(expr, {"__builtins__": {}, "json": json})
 
 
 @pytest.mark.parametrize("event_name", ["pull_request", "push"])
