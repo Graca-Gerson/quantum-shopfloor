@@ -22,8 +22,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # While the repository is private, macOS runs only on manual dispatch (its minutes cost 10x).
-        os: ${{ fromJSON((github.event_name == 'workflow_dispatch' && inputs.include_macos) && '["ubuntu-24.04","windows-latest","macos-latest"]' || '["ubuntu-24.04","windows-latest"]') }}
+        # Public repository: every pull request and push also runs on macOS (public CI uses no
+        # minutes). Private: macOS only on manual dispatch, where its minutes cost 10x. A manual
+        # dispatch always follows its include_macos input.
+        os: ${{ fromJSON(((github.event_name == 'workflow_dispatch' && inputs.include_macos) || (github.event_name != 'workflow_dispatch' && !github.event.repository.private)) && '["ubuntu-24.04","windows-latest","macos-latest"]' || '["ubuntu-24.04","windows-latest"]') }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6

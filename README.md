@@ -158,7 +158,7 @@ Projeto individual, planejado e acompanhado como uma pequena entrega, com revis�
 - [Macroprocesso](docs/management/macro_process.md): o processo do projeto e o negócio AS IS / TO BE.
 - [RACI](docs/management/raci.md): papéis em cada atividade.
 
-Qualidade: critérios pré-registrados, testes rodados pelo CI no Ubuntu e no Windows (macOS sob demanda), testes de mutação da formulação (17 de 17 pegas), os portões de qualidade em [docs/quality_gates.md](docs/quality_gates.md) e o mapa de decisões e evidências em [docs/traceability.md](docs/traceability.md).
+Qualidade: critérios pré-registrados, testes rodados pelo CI no Ubuntu, no Windows e no macOS, testes de mutação da formulação (17 de 17 pegas), os portões de qualidade em [docs/quality_gates.md](docs/quality_gates.md) e o mapa de decisões e evidências em [docs/traceability.md](docs/traceability.md).
 
 
 ## Créditos
