@@ -12,6 +12,7 @@ something was decided, not results; they are left as written.
 
 from __future__ import annotations
 
+import datetime as dt
 import re
 from pathlib import Path
 
@@ -75,14 +76,32 @@ def _by_code() -> dict[str, management.Record]:
 
 def test_current_order_in_the_schedule_follows_tasks_csv():
     text = (ROOT / "docs" / "management" / "schedule.md").read_text(encoding="utf-8")
-    as_of = management.plan_as_of().isoformat()
-    paragraph = next(p for p in text.split("\n\n") if p.startswith(f"Re-plan of {as_of}."))
+    # The order of the last steps lives in the latest re-plan paragraph; the day of the plan
+    # (as_of) may be a later close, which has a paragraph of its own (next test).
+    replans = {
+        dt.date.fromisoformat(p.split()[2].rstrip(".")): p for p in text.split("\n\n") if p.startswith("Re-plan of ")
+    }
+    # One paragraph per re-plan of the last steps (see tests/test_management.py), none after the plan.
+    assert set(replans) == {dt.date(2026, 12, 2), dt.date(2026, 12, 4)}
+    assert max(replans) <= management.plan_as_of()
+    paragraph = replans[max(replans)]
     records = _by_code()
     for code in ("QS-11", "QS-12", "QS-14", "QS-15", "QS-16"):
         r = records[code]
         span = r.planned_start.isoformat() if r.planned_start == r.planned_end else None
         dates = [span] if span else [f"{r.planned_start.isoformat()} to {r.planned_end.isoformat()}"]
         assert any(d in paragraph for d in dates), code
+
+
+def test_close_paragraph_of_the_schedule_follows_tasks_csv():
+    # With nothing left open, the day of the plan is the close of the project; its paragraph names
+    # the last task (QS-20) with the dates of tasks.csv.
+    text = (ROOT / "docs" / "management" / "schedule.md").read_text(encoding="utf-8")
+    as_of = management.plan_as_of().isoformat()
+    paragraph = next(p for p in text.split("\n\n") if p.startswith(f"Close of {as_of}."))
+    qs20 = _by_code()["QS-20"]
+    assert "QS-20" in paragraph and qs20.planned_end.isoformat() in paragraph
+    assert qs20.planned_end.isoformat() == as_of
 
 
 def test_r6_note_gives_the_score_of_tasks_csv():

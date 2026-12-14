@@ -213,9 +213,13 @@ def ishikawa() -> Figure:
 
 
 def gut_note() -> str:
-    """Note under the GUT figure, dated with the last assessment of the risks."""
+    """Note under the GUT figure: the day the scores were set and the day of the statuses."""
+    scored = management.scores_as_of().isoformat()
     as_of = management.plan_as_of().isoformat()
-    return f"Scores are the author's judgement as of {as_of}, recorded in docs/management/tasks.csv."
+    return (
+        f"Scores as assessed on {scored}; statuses as of {as_of}. Author's judgement, "
+        "recorded in docs/management/tasks.csv."
+    )
 
 
 def gut_matrix() -> Figure:

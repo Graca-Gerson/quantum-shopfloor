@@ -9,8 +9,8 @@ import pytest
 
 from src import management
 
-# Expected counts of each kind of record (19 tasks, 5 deliverables, 6 risks).
-EXPECTED_KINDS = {"task": 19, "deliverable": 5, "risk": 6}
+# Expected counts of each kind of record (20 tasks, 5 deliverables, 6 risks).
+EXPECTED_KINDS = {"task": 20, "deliverable": 5, "risk": 6}
 
 
 @pytest.fixture(scope="module")
@@ -35,9 +35,9 @@ def test_codes_are_unique(records):
     assert len(codes) == len(set(codes))
 
 
-def test_task_codes_run_from_qs01_to_qs19(records):
+def test_task_codes_run_from_qs01_to_qs20(records):
     tasks = sorted(r.code for r in records if r.kind == "task")
-    assert tasks == [f"QS-{i:02d}" for i in range(1, 20)]
+    assert tasks == [f"QS-{i:02d}" for i in range(1, 21)]
 
 
 def test_shipped_csv_passes_validation(records):
@@ -65,6 +65,8 @@ ORIGINAL_BASELINE = {
     "QS-17": ("2026-11-29", "2026-11-29"),
     "QS-18": ("2026-11-29", "2026-11-29"),
     "QS-19": ("2026-11-29", "2026-11-29"),
+    # Added on 2026-12-09, after the post: its baseline is the plan of the day it was created.
+    "QS-20": ("2026-12-11", "2026-12-11"),
     "E1": ("2026-12-01", "2026-12-01"),
     "E2": ("2026-12-01", "2026-12-01"),
     "E3": ("2026-12-03", "2026-12-03"),
@@ -104,8 +106,13 @@ REPLANNED_2026_12_04 = {
     "R5": ("2026-12-08", "2026-12-08"),
 }
 
+# Check of the English post: published on 2026-12-11, checked and recorded on 2026-12-14.
+REPLANNED_2026_12_14 = {
+    "QS-20": ("2026-12-11", "2026-12-14"),
+}
+
 # Current plan: every re-plan, the latest one winning.
-CURRENT_PLAN = {**REPLANNED_2026_12_02, **REPLANNED_2026_12_04}
+CURRENT_PLAN = {**REPLANNED_2026_12_02, **REPLANNED_2026_12_04, **REPLANNED_2026_12_14}
 
 
 def test_baseline_is_the_original_plan(records):
@@ -155,9 +162,10 @@ def test_planned_dates_follow_the_order_of_2026_12_04(records):
 
 
 def test_r6_records_the_buffer_used_up(records):
-    # Re-plan of 02/12: the one-day buffer was consumed, so the risk is now likely and more urgent.
+    # Re-plan of 02/12: the one-day buffer was consumed, so the risk became likely and more urgent.
+    # Closed on 2026-12-09: the post went out one day after the margin, with no impact.
     r6 = _by_code(records)["R6"]
-    assert (r6.status, r6.probability, r6.impact) == ("open", "high", "high")
+    assert (r6.status, r6.probability, r6.impact) == ("closed", "high", "high")
     assert (r6.gravity, r6.urgency, r6.tendency) == (4, 5, 4)
 
 
@@ -177,21 +185,34 @@ def test_recording_kit_and_real_run_are_recorded_as_done(records):
     assert [by[c].status for c in ("QS-13", "QS-14", "E3")] == ["done"] * 3
 
 
-def test_readmes_and_quality_gates_close_with_this_pull_request(records):
-    # The CSV records the status after the pull request that ships it is merged.
+def test_readmes_quality_gates_and_publication_are_done(records):
+    # Video and posts published on 2026-12-09 (Portuguese) and 2026-12-11 (English); the check of
+    # the English post (QS-20, 2026-12-14) was the last task of the publication workstream, so E4 closed.
     by = _by_code(records)
     assert [by[c].status for c in ("QS-11", "QS-12")] == ["done"] * 2
-    assert [by[c].status for c in ("QS-15", "QS-16", "E4")] == ["pending"] * 3
+    assert [by[c].status for c in ("QS-15", "QS-16", "QS-20", "E4")] == ["done"] * 4
 
 
 def test_risk_decisions_of_2026_12_04(records):
     # R1 did not happen: the real run used a small part of the quota (see hardware_usage.json).
-    # R3 is mitigated by declaring the limitation in the READMEs and the claims; R5 lasts to the end.
+    # R3 was mitigated by declaring the limitation in the READMEs and the claims; R5 lasted to the end.
+    # R3, R5 and R6 were closed on 2026-12-09, with the project published.
     by = _by_code(records)
     assert by["R1"].status == "closed"
-    assert by["R3"].status == "mitigated"
     assert (by["R3"].planned_start.isoformat(), by["R3"].planned_end.isoformat()) == ORIGINAL_BASELINE["R3"]
-    assert by["R5"].status == "open"
+    assert [by[c].status for c in ("R3", "R5", "R6")] == ["closed"] * 3
+
+
+def test_r4_is_closed_because_the_repository_is_public(records):
+    # R4 (CI minutes while the repository is private) could no longer happen once the repository
+    # was made public on 2026-12-04: CI of a public repository uses no minutes. Closed on 2026-12-14.
+    assert _by_code(records)["R4"].status == "closed"
+
+
+def test_nothing_is_left_open(records):
+    # Project closed: every task and deliverable done, every risk closed, on the date of the plan.
+    assert {r.status for r in records} <= {"done", "closed"}
+    assert management.plan_as_of() == dt.date(2026, 12, 14)
 
 
 def test_management_tasks_close_with_this_pull_request(records):
@@ -297,8 +318,13 @@ def test_gantt_sections_follow_the_session_order(records):
 
 def test_gantt_title_reads_the_date_of_the_last_replan(records):
     # The date is data (diagrams.toml, [plan] as_of), not code: a re-plan edits one field.
-    as_of = management.plan_as_of()
-    assert f"    title Plan as of {as_of.isoformat()} (replanned)\n" in management.gantt_mermaid(records)
+    # With nothing left open the plan is closed; while anything is open it is a re-plan.
+    import dataclasses
+
+    as_of = management.plan_as_of().isoformat()
+    assert f"    title Plan as of {as_of} (closed)\n" in management.gantt_mermaid(records)
+    reopened = [dataclasses.replace(r, status="pending") if r.code == "QS-20" else r for r in records]
+    assert f"    title Plan as of {as_of} (replanned)\n" in management.gantt_mermaid(reopened)
     assert not hasattr(management, "GANTT_TITLE")
 
 
@@ -331,8 +357,9 @@ def test_gantt_rejects_a_title_with_a_colon(records):
 def test_gut_score_is_the_product_and_rows_are_ranked(records):
     rows = management.gut_rows(records)
     # Open and mitigated risks first, by score; closed risks (history, nothing left to act on) last,
-    # also by score: R2 materialized (100) and R1 did not happen (20).
-    assert [row["code"] for row in rows] == ["R6", "R5", "R3", "R4", "R2", "R1"]
+    # also by score. Every risk is closed since 2026-12-14: R2 materialized (100), R6 (80), R5 (36),
+    # R3 (27), R1 did not happen (20) and R4 could no longer happen (12).
+    assert [row["code"] for row in rows] == ["R2", "R6", "R5", "R3", "R1", "R4"]
     for row in rows:
         assert row["score"] == row["gravity"] * row["urgency"] * row["tendency"]
     assert [row["rank"] for row in rows] == list(range(1, 7))
@@ -343,8 +370,8 @@ def test_gut_ties_are_broken_by_code():
 
     base = management.load_records()
     tied = [dataclasses.replace(r, gravity=2, urgency=2, tendency=2) if r.kind == "risk" else r for r in base]
-    # Tied scores: by code among the tracked risks, then by code among the closed ones (R1, R2).
-    assert [row["code"] for row in management.gut_rows(tied)] == ["R3", "R4", "R5", "R6", "R1", "R2"]
+    # Tied scores: by code among the tracked risks (none left), then by code among the closed ones.
+    assert [row["code"] for row in management.gut_rows(tied)] == ["R1", "R2", "R3", "R4", "R5", "R6"]
 
 
 def test_gut_table_lists_every_risk_with_its_status(records):
@@ -408,7 +435,7 @@ def test_diagram_texts_take_their_numbers_from_the_code(diagrams):
 def test_diagram_file_has_no_typed_number():
     # Every number in a diagram text is a placeholder filled from the code (G2).
     for line in management.DIAGRAMS_PATH.read_text(encoding="utf-8").splitlines():
-        if line.lstrip().startswith("#") or line.startswith("as_of"):
+        if line.lstrip().startswith("#") or line.startswith(("as_of", "scores_as_of")):  # [plan] dates
             continue
         assert not re.search(r"\d", re.sub(r"\{[a-z_]+(:[^}]*)?\}", "", line)), line
 

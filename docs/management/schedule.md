@@ -9,16 +9,17 @@ task, deliverable and risk. A test fails when this chart and the CSV disagree.
   `S2 real hardware` is the run on IBM Quantum hardware; `Publication` is the video and the post;
   `Deliverables` are the milestones.
 - **Bars.** Dates are the current plan, the `planned_*` columns of the CSV (both ends inclusive),
-  re-planned on 2026-12-02 and again on 2026-12-04. The baseline planned on 2026-11-26/27 stays untouched in the
-  `baseline_*` columns, so every move can be measured against it. Work that finished earlier than
-  planned keeps its bar; the status says where it stands.
+  re-planned on 2026-12-02 and again on 2026-12-04, and closed on 2026-12-14. The baseline planned on 2026-11-26/27 stays untouched in the
+  `baseline_*` columns, so every move can be measured against it. Work that finished earlier or
+  later than planned keeps its bar; the status says where it stands. The one exception is QS-20,
+  the check of the English post, added after the post: its bar ends on the day it was done.
 - **Tags.** `done` finished, `active` in progress, `crit` critical priority.
 - **Status.** As recorded after the pull request that ships the CSV is merged.
 
 <!-- generated:gantt -->
 ```mermaid
 gantt
-    title Plan as of 2026-12-04 (replanned)
+    title Plan as of 2026-12-14 (closed)
     dateFormat YYYY-MM-DD
     axisFormat %d/%m
     section S1 build
@@ -41,14 +42,15 @@ gantt
     section S2 real hardware
     QS-14 Real run on IBM Quantum hardware (S2) :crit, done, qs14, 2026-12-04, 1d
     section Publication
-    QS-15 Video recording and editing :qs15, 2026-12-04, 4d
-    QS-16 Post text and publication :crit, qs16, 2026-12-08, 1d
+    QS-15 Video recording and editing :done, qs15, 2026-12-04, 4d
+    QS-16 Post text and publication :crit, done, qs16, 2026-12-08, 1d
+    QS-20 Check the English post and answer the comments :done, qs20, 2026-12-11, 4d
     section Deliverables
     E5 Management documents (schedule, macro process, Ishikawa, GUT, RACI) :done, milestone, e5, 2026-11-29, 0d
     E1 Repository with the AI and QUBO/QAOA tested :done, milestone, e1, 2026-12-01, 0d
     E2 Demo and figures :done, milestone, e2, 2026-12-01, 0d
     E3 Result of the real-hardware run :done, milestone, e3, 2026-12-04, 0d
-    E4 Video and post published :milestone, e4, 2026-12-08, 0d
+    E4 Video and post published :done, milestone, e4, 2026-12-08, 0d
 ```
 <!-- /generated:gantt -->
 
@@ -62,10 +64,16 @@ public (2026-12-04) → video (2026-12-05/06) → post (2026-12-07), with the ma
 2026-12-08.
 
 Re-plan of 2026-12-04. The real run slipped one day and took place on 2026-12-04 (two jobs on
-ibm_kingston). Current order: real run, S2 (2026-12-04) → pull request with the hardware
+ibm_kingston). Order: real run, S2 (2026-12-04) → pull request with the hardware
 results, READMEs and quality gates (2026-12-04) → video, which starts with the recorded run
 (2026-12-04 to 2026-12-07) → post (2026-12-08), on the last day of the margin of risk R6 (see the
 [GUT matrix](gut_matrix.md)).
+
+Close of 2026-12-14. The video was ready on 2026-12-05. The post in Portuguese went out on
+2026-12-09, one day after the margin, with no impact; the post in English went out on
+2026-12-11. Task QS-20, the check of the English post, was added on 2026-12-09 and done on
+2026-12-14; it was the last task of the publication workstream, so deliverable E4 closed with
+it. Risks R3, R5 and R6 were closed on 2026-12-09, and R4 on 2026-12-14. Nothing is left open.
 
 ## How to update
 

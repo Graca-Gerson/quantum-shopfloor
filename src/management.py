@@ -240,7 +240,9 @@ def gantt_mermaid(records: list[Record]) -> str:
     ValueError
         If a title contains a colon, which Mermaid reads as the end of the task name.
     """
-    title = f"Plan as of {plan_as_of().isoformat()} (replanned)"
+    # With nothing left open the plan is closed; while anything is open it is a re-plan.
+    closed = all(r.status in ("done", "closed") for r in records)
+    title = f"Plan as of {plan_as_of().isoformat()} ({'closed' if closed else 'replanned'})"
     lines = ["```mermaid", "gantt", f"    title {title}", "    dateFormat YYYY-MM-DD", "    axisFormat %d/%m"]
     shown = [r for r in records if r.kind in ("task", "deliverable")]
     for section in GANTT_SECTIONS.values():
@@ -385,8 +387,25 @@ def diagram_values() -> dict[str, float | int]:
     }
 
 
+def scores_as_of(path: Path = DIAGRAMS_PATH) -> dt.date:
+    """Day the GUT scores of the risks were last set.
+
+    Parameters
+    ----------
+    path : pathlib.Path, optional
+        TOML file; defaults to :data:`DIAGRAMS_PATH`.
+
+    Returns
+    -------
+    datetime.date
+        ``[plan] scores_as_of``; the note of the GUT figure shows it next to :func:`plan_as_of`.
+    """
+    with path.open("rb") as f:
+        return tomllib.load(f)["plan"]["scores_as_of"]
+
+
 def plan_as_of(path: Path = DIAGRAMS_PATH) -> dt.date:
-    """Day of the last re-plan and risk assessment.
+    """Day of the last re-plan or close of the plan, and of the statuses.
 
     Parameters
     ----------

@@ -3,9 +3,11 @@
 # Everything describes the fictional "Example Factory"; no real company or data.
 # Numbers are placeholders such as {n_orders}, filled from the code by src.management.load_diagrams.
 
-# Day of the last re-plan and risk assessment: the Gantt title and the note of the GUT figure read it.
+# Day of the last re-plan or close (the Gantt title and the note of the GUT figure read it), and
+# day the GUT scores were last set (R6 re-scored on 2026-12-02; later changes were statuses only).
 [plan]
-as_of = 2026-12-04
+as_of = 2026-12-14
+scores_as_of = 2026-12-02
 
 [ishikawa]
 effect = "Late orders and delay cost in the daily plan"
