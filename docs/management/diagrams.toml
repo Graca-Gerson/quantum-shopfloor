@@ -5,7 +5,7 @@
 
 # Day of the last re-plan and risk assessment: the Gantt title and the note of the GUT figure read it.
 [plan]
-as_of = 2026-12-04
+as_of = 2026-12-14
 
 [ishikawa]
 effect = "Late orders and delay cost in the daily plan"
