@@ -19,7 +19,7 @@ task, deliverable and risk. A test fails when this chart and the CSV disagree.
 <!-- generated:gantt -->
 ```mermaid
 gantt
-    title Plan as of 2026-12-14 (replanned)
+    title Plan as of 2026-12-14 (closed)
     dateFormat YYYY-MM-DD
     axisFormat %d/%m
     section S1 build
@@ -64,7 +64,7 @@ public (2026-12-04) → video (2026-12-05/06) → post (2026-12-07), with the ma
 2026-12-08.
 
 Re-plan of 2026-12-04. The real run slipped one day and took place on 2026-12-04 (two jobs on
-ibm_kingston). Current order: real run, S2 (2026-12-04) → pull request with the hardware
+ibm_kingston). Order: real run, S2 (2026-12-04) → pull request with the hardware
 results, READMEs and quality gates (2026-12-04) → video, which starts with the recorded run
 (2026-12-04 to 2026-12-07) → post (2026-12-08), on the last day of the margin of risk R6 (see the
 [GUT matrix](gut_matrix.md)).

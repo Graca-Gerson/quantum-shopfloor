@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 from pathlib import Path
 
 import matplotlib.image as mpimg
@@ -101,6 +102,10 @@ def test_a_title_or_note_longer_than_one_line_is_refused() -> None:
 def test_gut_note_dates_the_scores_with_the_last_assessment() -> None:
     from scripts import make_management_figures
 
+    # The scores and the statuses have dates of their own: the scores were last set on 2026-12-02
+    # (R6 re-scored), the statuses as of the day of the plan.
     note = make_management_figures.gut_note()
-    assert management.plan_as_of().isoformat() in note
+    scored, as_of = management.scores_as_of(), management.plan_as_of()
+    assert scored == dt.date(2026, 12, 2) and scored <= as_of
+    assert f"Scores as assessed on {scored.isoformat()}; statuses as of {as_of.isoformat()}" in note
     assert "2026-11-29" not in note

@@ -1,6 +1,6 @@
 # GUT matrix
 
-The project risks, ranked by GUT (gravity × urgency × tendency), open risks first. Scores and
+The project risks, ranked by GUT (gravity × urgency × tendency), open risks first, then closed ones. Scores and
 statuses come from [`tasks.csv`](tasks.csv); the table and the figure are generated from it.
 
 ![GUT matrix of the project risks](figures/gut_matrix.png)
@@ -40,8 +40,8 @@ statuses come from [`tasks.csv`](tasks.csv); the table and the figure are genera
   2026-12-04; the video starts that same day, because the run itself is recorded, and the post
   moves to 2026-12-08, the last day of the margin. No buffer is left; the scores stay at 80.
   Closed on 2026-12-09: the post went out that day, one day after the margin, with no impact.
-- **R5, AI assistant session quota:** open to the end of the project. Every stop of a session
-  left a written restart point. Closed on 2026-12-09, with the project published.
+- **R5, AI assistant session quota:** open until publication. Every stop of a session left a
+  written restart point. Closed on 2026-12-09, with the project published.
 - **R3, the model relearns the rule of the simulated data:** mitigated by declaring it as a
   limitation in the READMEs and in [`docs/claims.md`](../claims.md): accuracy on these data says
   nothing about a real factory. Closed on 2026-12-09, with the project published and the

@@ -318,8 +318,13 @@ def test_gantt_sections_follow_the_session_order(records):
 
 def test_gantt_title_reads_the_date_of_the_last_replan(records):
     # The date is data (diagrams.toml, [plan] as_of), not code: a re-plan edits one field.
-    as_of = management.plan_as_of()
-    assert f"    title Plan as of {as_of.isoformat()} (replanned)\n" in management.gantt_mermaid(records)
+    # With nothing left open the plan is closed; while anything is open it is a re-plan.
+    import dataclasses
+
+    as_of = management.plan_as_of().isoformat()
+    assert f"    title Plan as of {as_of} (closed)\n" in management.gantt_mermaid(records)
+    reopened = [dataclasses.replace(r, status="pending") if r.code == "QS-20" else r for r in records]
+    assert f"    title Plan as of {as_of} (replanned)\n" in management.gantt_mermaid(reopened)
     assert not hasattr(management, "GANTT_TITLE")
 
 
@@ -430,7 +435,7 @@ def test_diagram_texts_take_their_numbers_from_the_code(diagrams):
 def test_diagram_file_has_no_typed_number():
     # Every number in a diagram text is a placeholder filled from the code (G2).
     for line in management.DIAGRAMS_PATH.read_text(encoding="utf-8").splitlines():
-        if line.lstrip().startswith("#") or line.startswith("as_of"):
+        if line.lstrip().startswith("#") or line.startswith(("as_of", "scores_as_of")):  # [plan] dates
             continue
         assert not re.search(r"\d", re.sub(r"\{[a-z_]+(:[^}]*)?\}", "", line)), line
 
