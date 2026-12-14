@@ -30,23 +30,32 @@ def _outputs(path: Path) -> str:
 def _rows(section: str) -> list[list[str]]:
     text = DOC.read_text(encoding="utf-8")
     body = text.split(f"## {section}\n", 1)[1].split("\n## ", 1)[0]
-    rows = [line for line in body.splitlines() if line.startswith("|") and not line.startswith("|:")]
+    rows = [line for line in body.splitlines() if line.startswith("|") and not re.match(r"\|[:\- |]+\|$", line)]
     return [[cell.strip() for cell in row.strip("|").split("|")] for row in rows[1:]]
 
 
 def test_every_control_value_is_printed_by_its_notebook():
+    # A value is a whole printed field (lines hold fields separated by " | "), or the start of one
+    # up to a comma: "qubits: 1" must not pass for "qubits: 11".
     rows = _rows("Control values")
-    assert len(rows) >= 15
+    assert len(rows) == 17
     outputs = {key: _outputs(path) for key, path in NOTEBOOKS.items()}
     for notebook, value, *_ in rows:
-        printed = re.fullmatch(r"`(.+)`", value).group(1)
-        assert printed in outputs[notebook], (notebook, printed)
+        match = re.fullmatch(r"`(.+)`", value)
+        assert match, value
+        printed = re.compile(rf"(?:^| \| ){re.escape(match.group(1))}(?=$|,| \|)", re.M)
+        assert printed.search(outputs[notebook]), (notebook, match.group(1))
 
 
 def test_every_control_value_waits_for_its_colab_reading():
     # The Colab column is filled by hand after a run on Colab; until then it says so.
-    for row in _rows("Control values"):
-        assert row[2] in ("to record", "same") or re.fullmatch(r"`.+`", row[2]), row
+    rows = _rows("Control values")
+    for row in rows:
+        assert len(row) == 3, row
+        assert row[2] in ("to record", "same") or re.fullmatch(r"`[^|]+`", row[2]), row
+    # A recorded column needs the commit Colab ran, written under Provenance.
+    if any(row[2] != "to record" for row in rows):
+        assert "commit run on Colab:" in DOC.read_text(encoding="utf-8")
 
 
 def test_seed_and_size_are_the_ones_of_the_code():
@@ -55,7 +64,7 @@ def test_seed_and_size_are_the_ones_of_the_code():
     assert f"`N_ORDERS = {data.N_ORDERS}`" in text
 
 
-@pytest.mark.parametrize("package", ["numpy", "pandas", "scikit-learn", "qiskit", "qiskit-aer"])
+@pytest.mark.parametrize("package", ["numpy", "pandas", "scipy", "scikit-learn", "qiskit", "qiskit-aer"])
 def test_versions_are_the_pinned_ones(package):
     pinned = re.search(rf"^{re.escape(package)}==(\S+)$", (ROOT / "requirements.txt").read_text(), re.M).group(1)
     assert f"`{package}=={pinned}`" in DOC.read_text(encoding="utf-8")
