@@ -110,7 +110,7 @@ No Windows, crie o ambiente com `py -m venv .venv` depois de instalar o Python 3
 python -m pytest -q
 ```
 
-**Abra os notebooks.** O `jupyter` não está nas dependências; o comando abaixo executa os dois notebooks e salva as saídas nos próprios arquivos (o `git status` vai mostrá-los como alterados). Eles também podem ser lidos no GitHub como estão, ou abertos no Colab pelos botões do topo.
+**Abra os notebooks.** O `jupyter` não está nas dependências; o comando abaixo executa os dois notebooks e salva as saídas nos próprios arquivos (o `git status` vai mostrá-los como alterados). Eles também podem ser lidos no GitHub como estão, ou abertos no Colab pelos botões do topo; os valores de referência estão em [docs/colab_check.md](docs/colab_check.md).
 
 ```bash
 python scripts/run_notebooks.py
