@@ -158,7 +158,7 @@ An individual project, planned and tracked like a small delivery, with review at
 - [Macro process](docs/management/macro_process.md): the project's process and the business AS IS / TO BE.
 - [RACI](docs/management/raci.md): roles in each activity.
 
-Quality: pre-registered criteria, tests run by CI on Ubuntu and Windows (macOS on demand), mutation tests of the formulation (17 of 17 caught), the quality gates in [docs/quality_gates.md](docs/quality_gates.md) and the decision-to-evidence map in [docs/traceability.md](docs/traceability.md).
+Quality: pre-registered criteria, tests run by CI on Ubuntu, Windows and macOS, mutation tests of the formulation (17 of 17 caught), the quality gates in [docs/quality_gates.md](docs/quality_gates.md) and the decision-to-evidence map in [docs/traceability.md](docs/traceability.md).
 
 
 ## Credits
