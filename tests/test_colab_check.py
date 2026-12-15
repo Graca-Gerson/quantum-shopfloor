@@ -47,15 +47,14 @@ def test_every_control_value_is_printed_by_its_notebook():
         assert printed.search(outputs[notebook]), (notebook, match.group(1))
 
 
-def test_every_control_value_waits_for_its_colab_reading():
-    # The Colab column is filled by hand after a run on Colab; until then it says so.
-    rows = _rows("Control values")
-    for row in rows:
-        assert len(row) == 3, row
-        assert row[2] in ("to record", "same") or re.fullmatch(r"`[^|]+`", row[2]), row
-    # A recorded column needs the commit Colab ran, written under Provenance.
-    if any(row[2] != "to record" for row in rows):
-        assert "commit run on Colab:" in DOC.read_text(encoding="utf-8")
+def test_the_table_holds_only_the_reference():
+    # The reference is the committed outputs; checking on Colab is optional for whoever wants to
+    # reproduce the run, so the table carries no Colab column and nothing waits to be recorded.
+    text = DOC.read_text(encoding="utf-8")
+    for row in _rows("Control values"):
+        assert len(row) == 2, row
+    assert "to record" not in text
+    assert "f73c88f" in text and "optional" in text
 
 
 def test_seed_and_size_are_the_ones_of_the_code():
@@ -68,3 +67,8 @@ def test_seed_and_size_are_the_ones_of_the_code():
 def test_versions_are_the_pinned_ones(package):
     pinned = re.search(rf"^{re.escape(package)}==(\S+)$", (ROOT / "requirements.txt").read_text(), re.M).group(1)
     assert f"`{package}=={pinned}`" in DOC.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("readme", ["README.md", "README.en.md"])
+def test_readmes_point_to_the_control_values(readme):
+    assert "](docs/colab_check.md)" in (ROOT / readme).read_text(encoding="utf-8")

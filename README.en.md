@@ -110,7 +110,7 @@ On Windows, create the environment with `py -m venv .venv` after installing Pyth
 python -m pytest -q
 ```
 
-**Open the notebooks.** `jupyter` is not in the requirements; the runner below executes both notebooks and saves their outputs into the notebook files (so `git status` will show them as changed). They can also be read on GitHub as they are, or opened on Colab with the buttons at the top.
+**Open the notebooks.** `jupyter` is not in the requirements; the runner below executes both notebooks and saves their outputs into the notebook files (so `git status` will show them as changed). They can also be read on GitHub as they are, or opened on Colab with the buttons at the top; the values their outputs should show are in [docs/colab_check.md](docs/colab_check.md).
 
 ```bash
 python scripts/run_notebooks.py
