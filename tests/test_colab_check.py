@@ -54,7 +54,7 @@ def test_the_table_holds_only_the_reference():
     for row in _rows("Control values"):
         assert len(row) == 2, row
     assert "to record" not in text
-    assert "f73c88f" in text and "optional" in text
+    assert "f73c88f" in text and "\n## Optional: compare a Colab run\n" in text
 
 
 def test_seed_and_size_are_the_ones_of_the_code():

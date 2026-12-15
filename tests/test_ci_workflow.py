@@ -66,6 +66,7 @@ def _concurrency(event_name: str, pr_number: int | None = None, run_id: int = 1)
         "github.event.pull_request.number": pr_number,
         "github.run_id": run_id,
     }
+    # str(True) is "True" here; GitHub renders "true". The string never leaves the test.
     return _template(_value("group"), **context), _template(_value("cancel-in-progress"), **context) == "True"
 
 

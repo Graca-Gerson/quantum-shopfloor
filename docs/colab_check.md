@@ -50,7 +50,7 @@ committed outputs of its notebook.
 1. Open each notebook from the button in the README, run the first cell (it fetches the project
    and installs the pinned versions; restart if Colab asks, then run it again), then run all.
 2. Note the Python version (`!python --version`) and the commit Colab ran
-   (`!git -C /content/quantum-shopfloor rev-parse --short HEAD`).
+   (`!git -C /content/quantum-shopfloor rev-parse --short HEAD`), to explain any difference.
 3. Compare each line the notebooks print with the table above.
 
 Every step is seeded, the transpilation included (`src/qaoa.py`, `transpile_for`). A seed fixes
